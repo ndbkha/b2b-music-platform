@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: password123
       POSTGRES_DB: music_b2b
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./db-init:/docker-entrypoint-initdb.d:ro
@@ -56,4 +56,3 @@ volumes:
   backend_node_modules:
   frontend_node_modules:
   frontend_next:
-
