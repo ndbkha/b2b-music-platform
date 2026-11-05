@@ -1,0 +1,98 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { api } from "@/lib/api";
+import { Button, Card, PageHeader, Tabs } from "@/components/ui";
+import TrackTable from "@/components/track-table";
+import { IconSearch, IconUpload } from "@/components/icons";
+
+const TABS = [
+  { value: "all", label: "Tất cả" },
+  { value: "published", label: "Đã duyệt" },
+  { value: "pending", label: "Chờ duyệt" },
+  { value: "rejected", label: "Từ chối" },
+];
+
+export default function LibraryPage() {
+  const [tab, setTab] = useState("all");
+  const [query, setQuery] = useState("");
+  const [tracks, setTracks] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (tab !== "all") params.set("status", tab);
+      if (query.trim()) params.set("q", query.trim());
+      const data = await api.get(`/api/tracks?${params.toString()}`);
+      setTracks(data);
+    } catch {
+      setTracks([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [tab, query]);
+
+  useEffect(() => {
+    const t = setTimeout(load, query ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [load, query]);
+
+  async function handleDelete(track) {
+    if (!window.confirm(`Xoá "${track.title}"? Hành động này không thể hoàn tác.`)) return;
+    try {
+      await api.delete(`/api/tracks/${track.id}`);
+      setTracks((prev) => prev.filter((t) => t.id !== track.id));
+    } catch (err) {
+      window.alert(err.message);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Thư viện"
+        subtitle="Toàn bộ bản ghi nhạc của tổ chức, kèm trạng thái kiểm duyệt."
+        action={
+          <Button as={Link} href="/app/uploads">
+            <IconUpload size={17} aria-hidden="true" />
+            Tải lên
+          </Button>
+        }
+      />
+
+      <Card>
+        <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <Tabs items={TABS} active={tab} onChange={setTab} ariaLabel="Lọc theo trạng thái" />
+          <label className="relative sm:w-72">
+            <span className="sr-only">Tìm theo tiêu đề hoặc nghệ sĩ</span>
+            <IconSearch
+              size={16}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-subtle)]"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Tìm tiêu đề, nghệ sĩ…"
+              className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] pl-9 pr-3 text-sm placeholder:text-[var(--fg-subtle)] focus:border-[var(--border-focus)] focus:outline-none"
+            />
+          </label>
+        </div>
+
+        <TrackTable
+          tracks={tracks}
+          loading={loading}
+          showStatus
+          onDelete={handleDelete}
+          caption="Bảng danh sách bản ghi nhạc trong thư viện"
+          emptyTitle="Không có kết quả phù hợp"
+          emptyDescription="Thử đổi bộ lọc hoặc từ khoá tìm kiếm."
+        />
+      </Card>
+    </>
+  );
+}
