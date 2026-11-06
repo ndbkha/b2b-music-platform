@@ -335,6 +335,16 @@ export function IconShield({ title, ...p }) {
   );
 }
 
+export function IconDownload({ title, ...p }) {
+  return (
+    <Svg title={title} {...p}>
+      <path d="M12 4v11" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M4 20h16" />
+    </Svg>
+  );
+}
+
 export function IconLogo({ title, size = 28, ...p }) {
   return (
     <svg
@@ -396,4 +406,5 @@ export const ICONS = {
   logout: IconLogout,
   sun: IconSun,
   moon: IconMoon,
+  download: IconDownload,
 };
