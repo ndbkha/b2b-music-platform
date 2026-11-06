@@ -52,6 +52,7 @@ const PLANS = [
     audience: "Bắt đầu chuẩn hoá thư viện",
     features: ["5 thành viên", "500 GB lưu trữ", "10 playlist", "Hỗ trợ qua email"],
     cta: "Bắt đầu miễn phí",
+    target: "/checkout?plan=starter",
     highlighted: false,
   },
   {
@@ -61,6 +62,7 @@ const PLANS = [
     audience: "Cho doanh nghiệp vận hành hàng ngày",
     features: ["25 thành viên", "5 TB lưu trữ", "Playlist không giới hạn", "Quy trình duyệt", "Báo cáo sử dụng"],
     cta: "Dùng thử Business",
+    target: "/checkout?plan=business",
     highlighted: true,
   },
   {
@@ -70,6 +72,7 @@ const PLANS = [
     audience: "Cho chuỗi và tập đoàn",
     features: ["Thành viên không giới hạn", "SSO và API", "Lưu trữ tuỳ chỉnh", "SLA và quản lý riêng"],
     cta: "Nói chuyện với sales",
+    target: "/register?plan=enterprise",
     highlighted: false,
   },
 ];
@@ -174,7 +177,7 @@ export default function LandingPage() {
                 <Button as={Link} href="/register" size="lg">
                   Tạo tổ chức miễn phí <IconArrowRight size={18} />
                 </Button>
-                <Button as={Link} href="/login" variant="secondary" size="lg">Xem workspace</Button>
+                <Button as={Link} href="/workspace" variant="secondary" size="lg">Xem workspace</Button>
               </div>
               <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--fg-subtle)]">
                 {["Không cần thẻ", "5 thành viên miễn phí", "Dữ liệu thuộc về tổ chức"].map((item) => (
@@ -250,7 +253,7 @@ export default function LandingPage() {
                 <ul className="mt-5 flex-1 space-y-2.5">
                   {plan.features.map((feature) => <li key={feature} className="flex items-start gap-2.5 text-sm text-[var(--fg-muted)]"><IconCheck size={16} className="mt-0.5 shrink-0 text-[var(--success)]" />{feature}</li>)}
                 </ul>
-                <Button as={Link} href={plan.name === "Enterprise" ? "/register?plan=enterprise" : "/register"} variant={plan.highlighted ? "primary" : "secondary"} size="lg" className="mt-6 w-full">{plan.cta}</Button>
+                <Button as={Link} href={plan.target} variant={plan.highlighted ? "primary" : "secondary"} size="lg" className="mt-6 w-full">{plan.cta}</Button>
               </Card>
             ))}
           </div>
