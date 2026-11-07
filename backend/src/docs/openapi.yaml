@@ -1,0 +1,759 @@
+openapi: 3.0.3
+info:
+    title: Music For Business - B2B Music Licensing Platform API
+    version: 3.0.0
+    description: >
+        Tài liệu API chính thức cho dự án Cấp phép Âm nhạc Thương mại B2B.
+servers:
+    - url: http://localhost:8080
+      description: Local Docker Backend Server
+
+components:
+    securitySchemes:
+        bearerAuth:
+            type: http
+            scheme: bearer
+            bearerFormat: JWT
+        refreshTokenCookie:
+            type: apiKey
+            in: cookie
+            name: refreshToken
+
+    schemas:
+        StandardError:
+            type: object
+            properties:
+                success: { type: boolean, example: false }
+                error: { type: string, example: "Thông báo lỗi hiển thị cho người dùng" }
+                message: { type: string, example: "Thông báo lỗi chi tiết" }
+
+        User:
+            type: object
+            properties:
+                id: { type: integer, example: 4 }
+                email: { type: string, example: "phela@business.vn" }
+                full_name: { type: string, example: "Lê Văn Quản Lý" }
+                role: { type: string, enum: [ADMIN, ARTIST, BUSINESS], example: "BUSINESS" }
+                is_active: { type: boolean, example: true }
+                business_name: { type: string, nullable: true, example: "Phê La Coffee & Tea - Chi nhánh Quận 1" }
+                tax_code: { type: string, nullable: true, example: "0316543210" }
+                business_address: { type: string, nullable: true, example: "125 Nguyễn Huệ, Quận 1, TP.HCM" }
+                artist_name: { type: string, nullable: true, example: null }
+                bank_name: { type: string, nullable: true, example: null }
+                bank_account_number: { type: string, nullable: true, example: null }
+
+        Track:
+            type: object
+            properties:
+                id: { type: integer, example: 1 }
+                artist_id: { type: integer, example: 2 }
+                tier_id: { type: integer, example: 2 }
+                tier_code: { type: string, example: "STANDARD" }
+                title: { type: string, example: "Nắng Sớm Sài Gòn (Acoustic)" }
+                artist_name: { type: string, example: "Hoàng Dũng Indie" }
+                genre: { type: string, example: "Acoustic" }
+                duration_seconds: { type: integer, example: 215 }
+                preview_start_seconds: { type: integer, example: 45 }
+                preview_duration_seconds: { type: integer, example: 15 }
+                base_monthly_price: { type: number, example: 200000 }
+                discount_percent: { type: number, example: 0 }
+                current_monthly_price: { type: number, example: 200000 }
+                status: { type: string, enum: [PENDING, APPROVED, REJECTED], example: "APPROVED" }
+                rejection_reason: { type: string, nullable: true, example: null }
+                total_plays: { type: integer, example: 125 }
+                is_licensed_by_me: { type: boolean, example: true }
+
+        Playlist:
+            type: object
+            properties:
+                id: { type: integer, example: 1 }
+                user_id: { type: integer, example: 4 }
+                name: { type: string, example: "Nhạc Sáng Acoustic Phê La" }
+                description: { type: string, example: "Danh sách nhạc nhẹ nhàng khung giờ 07:00 - 11:00 sáng" }
+                total_tracks: { type: integer, example: 2 }
+
+paths:
+    # ==================== 1. AUTH & PROFILE ====================
+    /api/auth/register:
+        post:
+            tags: [1. Auth & Profile (LMK)]
+            summary: Đăng ký tài khoản (Server tự động uppercase role sang BUSINESS / ARTIST)
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [email, password, full_name]
+                            properties:
+                                email: { type: string, example: "highlands@business.vn" }
+                                password: { type: string, example: "password123" }
+                                full_name: { type: string, example: "Nguyễn Văn Đại Diện" }
+                                role:
+                                    {
+                                        type: string,
+                                        example: "BUSINESS",
+                                        description: "Chấp nhận cả chữ thường business/client/artist, server tự uppercase",
+                                    }
+                                business_name: { type: string, example: "Highlands Coffee - Nguyễn Du" }
+                                tax_code: { type: string, example: "0309998887" }
+                                business_address: { type: string, example: "75 Nguyễn Du, Quận 1, TP.HCM" }
+                                artist_name: { type: string, nullable: true }
+                                bank_name: { type: string, nullable: true }
+                                bank_account_number: { type: string, nullable: true }
+            responses:
+                "201":
+                    description: Đăng ký thành công, trả về accessToken (1h) và gắn HttpOnly Cookie refreshToken (7d)
+
+    /api/auth/login:
+        post:
+            tags: [1. Auth & Profile (LMK)]
+            summary: Đăng nhập nhận Access Token (1h) & Refresh Token (HttpOnly Cookie 7d)
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [email, password]
+                            properties:
+                                email: { type: string, example: "phela@business.vn" }
+                                password: { type: string, example: "password123" }
+            responses:
+                "200":
+                    description: Đăng nhập thành công
+                "403":
+                    description: Tài khoản bị khóa do vi phạm chính sách
+
+    /api/auth/refresh:
+        post:
+            tags: [1. Auth & Profile (LMK)]
+            summary: Làm mới Access Token (1h) từ HttpOnly Cookie & xoay vòng Refresh Token
+            security: [{ refreshTokenCookie: [] }]
+            responses:
+                "200":
+                    description: Cấp mới accessToken thành công
+
+    /api/auth/logout:
+        post:
+            tags: [1. Auth & Profile (LMK)]
+            summary: Đăng xuất (Thu hồi Refresh Token trong DB & Xóa HttpOnly Cookie)
+            security: [{ refreshTokenCookie: [] }]
+            responses:
+                "200":
+                    description: Đã đăng xuất an toàn
+
+    /api/auth/forgot-password:
+        post:
+            tags: [1. Auth & Profile (LMK)]
+            summary: Yêu cầu khôi phục mật khẩu (Tạo reset token hạn 15 phút)
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [email]
+                            properties:
+                                email: { type: string, example: "phela@business.vn" }
+            responses:
+                "200":
+                    description: Đã tạo mã khôi phục mật khẩu
+
+    /api/auth/reset-password:
+        post:
+            tags: [1. Auth & Profile (LMK)]
+            summary: Đặt lại mật khẩu mới bằng resetToken và thu hồi toàn bộ phiên cũ
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [token, new_password]
+                            properties:
+                                token: { type: string, example: "rst_1a2b3c4d5e6f..." }
+                                new_password: { type: string, example: "newPassword123" }
+            responses:
+                "200":
+                    description: Đặt lại mật khẩu thành công
+
+    /api/auth/me:
+        get:
+            tags: [1. Auth & Profile (LMK)]
+            summary: Lấy thông tin người dùng hiện tại từ Access Token
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Thông tin chi tiết User
+
+    /api/auth/profile:
+        put:
+            tags: [1. Auth & Profile (LMK)]
+            summary: Cập nhật hồ sơ doanh nghiệp hoặc thông tin ngân hàng nghệ sĩ
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                full_name: { type: string }
+                                business_name: { type: string }
+                                tax_code: { type: string }
+                                business_address: { type: string }
+                                artist_name: { type: string }
+                                bank_name: { type: string }
+                                bank_account_number: { type: string }
+            responses:
+                "200":
+                    description: Cập nhật hồ sơ thành công
+
+    /api/auth/change-password:
+        patch:
+            tags: [1. Auth & Profile (LMK)]
+            summary: Đổi mật khẩu và thu hồi các phiên đăng nhập cũ
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [current_password, new_password]
+                            properties:
+                                current_password: { type: string }
+                                new_password: { type: string }
+            responses:
+                "200":
+                    description: Đổi mật khẩu thành công
+
+    # ==================== 2. TRACKS, PRICING & TRACKING (ĐMK & NĐK - 8 Endpoints) ====================
+    /api/pricing-tiers:
+        get:
+            tags: [2. Tracks & Tracking (ĐMK)]
+            summary: Lấy danh sách 4 thứ hạng giá chuẩn
+            responses:
+                "200":
+                    description: Danh sách hạng giá (BASIC, STANDARD, TRENDING, HIT)
+
+    /api/tracks:
+        get:
+            tags: [2. Tracks & Tracking (ĐMK)]
+            summary: Tìm kiếm & lọc danh sách bản nhạc đã APPROVED (Kèm cờ is_licensed_by_me)
+            parameters:
+                - in: query
+                  name: search
+                  schema: { type: string }
+                - in: query
+                  name: genre
+                  schema: { type: string }
+                - in: query
+                  name: tier_code
+                  schema: { type: string }
+            responses:
+                "200":
+                    description: Danh sách bản nhạc trên Storefront
+
+    /api/tracks/{id}:
+        get:
+            tags: [2. Tracks & Tracking (ĐMK)]
+            summary: Xem chi tiết 1 bản nhạc
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            responses:
+                "200":
+                    description: Chi tiết bản nhạc
+
+    /api/track-play:
+        post:
+            tags: [2. Tracks & Tracking (ĐMK)]
+            summary: Ghi nhận 1 lượt nghe hợp lệ (>30s) kèm chống spam
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [track_id, listened_seconds]
+                            properties:
+                                track_id: { type: integer, example: 1 }
+                                listened_seconds: { type: integer, minimum: 30, example: 35 }
+            responses:
+                "201":
+                    description: Đã ghi nhận 1 lượt nghe hợp lệ
+
+    /api/artist/tracks:
+        get:
+            tags: [2. Tracks & Tracking (ĐMK)]
+            summary: Nghệ sĩ xem danh sách các bản nhạc của mình (APPROVED, PENDING, REJECTED + lý do)
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách bản nhạc của Nghệ sĩ
+
+    /api/artist/tracks/{id}:
+        put:
+            tags: [2. Tracks & Tracking (ĐMK)]
+            summary: Nghệ sĩ cập nhật thông tin bản nhạc & mốc giây điệp khúc nghe thử (10-15s)
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                title: { type: string }
+                                genre: { type: string }
+                                preview_start_seconds: { type: integer, example: 45 }
+                                preview_duration_seconds: { type: integer, minimum: 10, maximum: 15, example: 15 }
+            responses:
+                "200":
+                    description: Đã cập nhật thông tin bản nhạc
+
+    /api/artist/tracks/{id}/pricing:
+        patch:
+            tags: [2. Tracks & Tracking (ĐMK)]
+            summary: Nghệ sĩ điều chỉnh thứ hạng giá hoặc % giảm giá (Không ảnh hưởng gói đã khóa giá)
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                tier_id: { type: integer, example: 3 }
+                                discount_percent: { type: number, example: 10 }
+            responses:
+                "200":
+                    description: Đã điều chỉnh giá bán hiện hành của bản nhạc
+
+    /api/artist/dashboard:
+        get:
+            tags: [2. Tracks & Tracking (ĐMK)]
+            summary: Biểu đồ thống kê lượt nghe & doanh thu 70% nhận theo từng tháng của Nghệ sĩ
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Số liệu biểu đồ Artist Portal
+
+    # ==================== 3. PLAYLISTS (B2B WORKSPACE - 5 Endpoints) ====================
+    /api/playlists:
+        get:
+            tags: [3. Playlists (Workspace)]
+            summary: Lấy danh sách các Playlist của khách hàng B2B
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách Playlist
+        post:
+            tags: [3. Playlists (Workspace)]
+            summary: Tạo Playlist mới
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [name]
+                            properties:
+                                name: { type: string, example: "Nhạc Acoustic Buổi Sáng" }
+                                description: { type: string, example: "Phát từ 7h đến 11h" }
+            responses:
+                "201":
+                    description: Đã tạo Playlist
+
+    /api/playlists/{id}:
+        get:
+            tags: [3. Playlists (Workspace)]
+            summary: Xem chi tiết Playlist kèm danh sách các bản nhạc (tracks) bên trong
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            responses:
+                "200":
+                    description: Chi tiết Playlist và danh sách tracks
+        delete:
+            tags: [3. Playlists (Workspace)]
+            summary: Xóa Playlist
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            responses:
+                "200":
+                    description: Đã xóa Playlist
+
+    /api/playlists/{id}/tracks:
+        post:
+            tags: [3. Playlists (Workspace)]
+            summary: Thêm 1 bản nhạc vào Playlist
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [track_id]
+                            properties:
+                                track_id: { type: integer, example: 1 }
+                                position: { type: integer, example: 1 }
+            responses:
+                "201":
+                    description: Đã thêm track vào Playlist
+
+    /api/playlists/{id}/tracks/{trackId}:
+        delete:
+            tags: [3. Playlists (Workspace)]
+            summary: Xóa 1 bản nhạc khỏi Playlist
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+                - in: path
+                  name: trackId
+                  required: true
+                  schema: { type: integer }
+            responses:
+                "200":
+                    description: Đã xóa track khỏi Playlist
+
+    # ==================== 4. AUDIO UPLOAD & ANTI-PIRACY STREAM (NMT & TĐM - 3 Endpoints) ====================
+    /api/audio/upload:
+        post:
+            tags: [4. Audio Upload & Stream (NMT)]
+            summary: Nghệ sĩ tải lên file .mp3 kèm chọn hạng giá và đoạn điệp khúc 10-15s
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            required: [audio, title, tier_id]
+                            properties:
+                                audio: { type: string, format: binary }
+                                title: { type: string, example: "Gió Mùa Thu" }
+                                genre: { type: string, example: "Acoustic" }
+                                tier_id: { type: integer, example: 2 }
+                                discount_percent: { type: number, example: 0 }
+                                preview_start_seconds: { type: integer, example: 45 }
+                                preview_duration_seconds: { type: integer, example: 15 }
+            responses:
+                "201":
+                    description: Upload thành công, chờ Admin duyệt (PENDING)
+
+    /api/audio/stream-token/{trackId}:
+        post:
+            tags: [4. Audio Upload & Stream (NMT)]
+            summary: Cấp stream_token ngắn hạn (2 phút) để giấu link gốc và chặn tải lậu
+            parameters:
+                - in: path
+                  name: trackId
+                  required: true
+                  schema: { type: integer }
+            responses:
+                "200":
+                    description: Trả về stream_token (mode=full nếu đã mua gói ACTIVE, mode=preview 10-15s nếu chưa mua)
+
+    /api/audio/stream/{trackId}:
+        get:
+            tags: [4. Audio Upload & Stream (NMT)]
+            summary: Stream chunk nhạc (.mp3) qua HTTP Range dựa trên stream_token
+            parameters:
+                - in: path
+                  name: trackId
+                  required: true
+                  schema: { type: integer }
+                - in: query
+                  name: st
+                  required: true
+                  schema: { type: string }
+            responses:
+                "206":
+                    description: Partial Content (Audio Stream Chunk)
+
+    # ==================== 5. SERVER CART, CHECKOUT & SUBSCRIPTIONS (NTP & BĐPT - 7 Endpoints) ====================
+    /api/cart:
+        get:
+            tags: [5. Cart & Subscriptions (NTP)]
+            summary: Lấy giỏ hàng đồng bộ trên máy chủ của tài khoản B2B
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách tracks trong giỏ hàng
+        post:
+            tags: [5. Cart & Subscriptions (NTP)]
+            summary: Thêm bản nhạc vào giỏ hàng (chọn từ 1 đến 12 tháng)
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [track_id, months]
+                            properties:
+                                track_id: { type: integer, example: 1 }
+                                months: { type: integer, minimum: 1, maximum: 12, example: 12 }
+            responses:
+                "200":
+                    description: Đã thêm vào giỏ hàng
+        delete:
+            tags: [5. Cart & Subscriptions (NTP)]
+            summary: Làm trống toàn bộ giỏ hàng
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Đã xóa toàn bộ giỏ hàng
+
+    /api/cart/{trackId}:
+        patch:
+            tags: [5. Cart & Subscriptions (NTP)]
+            summary: Đổi nhanh số tháng muốn mua (1..12) của bản nhạc trong giỏ
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: trackId
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [months]
+                            properties:
+                                months: { type: integer, minimum: 1, maximum: 12, example: 6 }
+            responses:
+                "200":
+                    description: Đã cập nhật số tháng trong giỏ
+        delete:
+            tags: [5. Cart & Subscriptions (NTP)]
+            summary: Xóa 1 bản nhạc khỏi giỏ hàng
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: trackId
+                  required: true
+                  schema: { type: integer }
+            responses:
+                "200":
+                    description: Đã xóa bản nhạc khỏi giỏ
+
+    /api/payments/mock-checkout:
+        post:
+            tags: [5. Cart & Subscriptions (NTP)]
+            summary: Giả lập thanh toán giỏ hàng (Khóa giá, chia 70-30 từng tháng, xuất 1 Bill tổng)
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                payment_method: { type: string, example: "MOCK_PAYMENT" }
+            responses:
+                "201":
+                    description: Thanh toán thành công
+
+    /api/payments/history:
+        get:
+            tags: [5. Cart & Subscriptions (NTP)]
+            summary: Lịch sử hóa đơn thanh toán của khách hàng B2B
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách lịch sử đơn hàng
+
+    /api/subscriptions/my-licenses:
+        get:
+            tags: [5. Cart & Subscriptions (NTP)]
+            summary: Kho quản lý gói bản quyền đã mua & link tải Giấy chứng nhận PDF
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách bản quyền của doanh nghiệp
+
+    # ==================== 6. PDF CERTIFICATES (BNQ - 2 Endpoints) ====================
+    /api/certificates/generate/{orderBatchCode}:
+        post:
+            tags: [6. PDF Certificates (BNQ)]
+            summary: Sinh file PDF Giấy chứng nhận cho đơn hàng (In 1 Bill cho cả 1..12 tháng)
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: orderBatchCode
+                  required: true
+                  schema: { type: string, example: "ORD-202611-0012" }
+            responses:
+                "200":
+                    description: Đã sinh file PDF thành công
+
+    /api/certificates/download/{certificateCode}:
+        get:
+            tags: [6. PDF Certificates (BNQ)]
+            summary: Tải xuống file PDF Giấy chứng nhận bản quyền
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: certificateCode
+                  required: true
+                  schema: { type: string, example: "CERT-202611-0012" }
+            responses:
+                "200":
+                    description: File PDF binary stream
+
+    # ==================== 7. ADMIN PORTAL (BĐH & LMK - 7 Endpoints) ====================
+    /api/admin/overview:
+        get:
+            tags: [7. Admin Portal (BĐH)]
+            summary: Thống kê tổng quan toàn sàn cho Admin Dashboard
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Số liệu tổng quan hệ thống
+
+    /api/admin/users:
+        get:
+            tags: [7. Admin Portal (BĐH)]
+            summary: Danh sách người dùng toàn hệ thống (Lọc theo role, is_active)
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách người dùng
+
+    /api/admin/users/{id}/status:
+        patch:
+            tags: [7. Admin Portal (BĐH)]
+            summary: Admin khóa/mở khóa tài khoản vi phạm chính sách (Tự động thu hồi Refresh Token)
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [is_active]
+                            properties:
+                                is_active: { type: boolean, example: false }
+            responses:
+                "200":
+                    description: Đã cập nhật trạng thái tài khoản
+
+    /api/admin/tracks:
+        get:
+            tags: [7. Admin Portal (BĐH)]
+            summary: Danh sách bản nhạc toàn hệ thống để Admin kiểm duyệt (Lọc theo status)
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách tracks chờ duyệt / đã duyệt / từ chối
+
+    /api/admin/tracks/{id}/status:
+        patch:
+            tags: [7. Admin Portal (BĐH)]
+            summary: Admin duyệt (APPROVED) hoặc từ chối (REJECTED kèm lý do) bản nhạc
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [status]
+                            properties:
+                                status: { type: string, enum: [APPROVED, REJECTED], example: "REJECTED" }
+                                rejection_reason: { type: string, example: "Âm thanh bị rè ở giây 40" }
+            responses:
+                "200":
+                    description: Đã cập nhật trạng thái duyệt bản nhạc
+
+    /api/admin/pricing-tiers/{id}:
+        patch:
+            tags: [7. Admin Portal (BĐH)]
+            summary: Admin can thiệp điều chỉnh mức giá chuẩn của Thứ hạng giá qua API
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [base_price]
+                            properties:
+                                base_price: { type: number, example: 220000 }
+            responses:
+                "200":
+                    description: Đã cập nhật giá hạng chuẩn
+
+    /api/admin/licenses:
+        get:
+            tags: [7. Admin Portal (BĐH)]
+            summary: Admin xem danh sách và lịch sử cấp phép toàn hệ thống
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Lịch sử cấp phép toàn hệ thống
+
+    /api/admin/subscriptions/{orderBatchCode}/activate:
+        patch:
+            tags: [7. Admin Portal (BĐH)]
+            summary: Admin kích hoạt gói cước thủ công cho đơn hàng đang PENDING
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: orderBatchCode
+                  required: true
+                  schema: { type: string, example: "ORD-202611-0099" }
+            responses:
+                "200":
+                    description: Đã kích hoạt gói cước thủ công và sinh chứng nhận
