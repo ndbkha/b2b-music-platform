@@ -6,17 +6,16 @@ import { Avatar, Badge, Button, Card, EmptyState, Field, PageHeader } from "@/co
 import { IconPlus, IconUsers } from "@/components/icons";
 
 const ROLE_LABEL = {
-  owner: { label: "Chủ sở hữu", tone: "brand" },
-  admin: { label: "Quản trị viên", tone: "warning" },
-  member: { label: "Thành viên", tone: "neutral" },
-  viewer: { label: "Chỉ xem", tone: "neutral" },
+  admin: { label: "Quản trị viên nền tảng", tone: "warning" },
+  artist: { label: "Nghệ sĩ", tone: "brand" },
+  client: { label: "Khách hàng", tone: "neutral" },
 };
 
 export default function TeamPage() {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState("member");
+  const [role, setRole] = useState("client");
   const [inviteError, setInviteError] = useState(null);
   const [invited, setInvited] = useState(false);
 
@@ -120,9 +119,8 @@ export default function TeamPage() {
             </Field>
             <Field label="Vai trò" htmlFor="inv-role" hint="Vai trò “Quản trị viên” có quyền duyệt nội dung trong tổ chức.">
               <select id="inv-role" value={role} onChange={(e) => setRole(e.target.value)} className="select">
-                <option value="member">Thành viên</option>
-                <option value="viewer">Chỉ xem</option>
-                <option value="admin">Quản trị viên</option>
+                <option value="artist">Nghệ sĩ</option>
+                <option value="client">Khách hàng</option>
               </select>
             </Field>
             <Button type="submit" variant="secondary" className="w-full">

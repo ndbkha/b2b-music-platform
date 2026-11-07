@@ -12,10 +12,9 @@ const STATUS = {
 };
 
 const ROLE = {
-  owner: { label: "Chủ sở hữu", tone: "brand" },
-  admin: { label: "Quản trị viên", tone: "warning" },
-  member: { label: "Thành viên", tone: "neutral" },
-  viewer: { label: "Chỉ xem", tone: "neutral" },
+  admin: { label: "Quản trị viên nền tảng", tone: "warning" },
+  artist: { label: "Nghệ sĩ", tone: "brand" },
+  client: { label: "Khách hàng", tone: "neutral" },
 };
 
 export default function AdminUsersPage() {
@@ -92,7 +91,7 @@ export default function AdminUsersPage() {
               <tbody>
                 {users.map((u) => {
                   const st = STATUS[u.status] ?? STATUS.active;
-                  const rl = ROLE[u.role] ?? ROLE.member;
+                  const rl = ROLE[u.role] ?? ROLE.client;
                   return (
                     <tr key={u.id} className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--surface-hover)]">
                       <td className="px-4 py-2.5">
@@ -126,7 +125,7 @@ export default function AdminUsersPage() {
                           <Button
                             variant="danger"
                             size="sm"
-                            disabled={busyId === u.id || u.role === "owner"}
+                            disabled={busyId === u.id || u.role === "admin"}
                             onClick={() => setStatus(u, "suspended")}
                           >
                             Khoá
