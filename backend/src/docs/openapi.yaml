@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
     title: Music For Business - B2B Music Licensing Platform API
-    version: 3.0.0
+    version: 1.0.1
     description: >
-        Tài liệu API chính thức cho dự án Cấp phép Âm nhạc Thương mại B2B.
+        Tài liệu API chính thứ cho dự án Cấp phép Âm nhạc Thương mại B2B.
 servers:
     - url: http://localhost:8080
       description: Local Docker Backend Server
@@ -58,6 +58,13 @@ components:
                 base_monthly_price: { type: number, example: 200000 }
                 discount_percent: { type: number, example: 0 }
                 current_monthly_price: { type: number, example: 200000 }
+                thumbnail_url:
+                    {
+                        type: string,
+                        example: "https://res.cloudinary.com/demo/image/upload/v1700000001/music-b2b/thumbnails/nang-som-sai-gon.jpg",
+                    }
+                thumbnail_public_id: { type: string, example: "music-b2b/thumbnails/nang-som-sai-gon" }
+                audio_r2_key: { type: string, example: "audio/2026/11/sample-nang-som.mp3" }
                 status: { type: string, enum: [PENDING, APPROVED, REJECTED], example: "APPROVED" }
                 rejection_reason: { type: string, nullable: true, example: null }
                 total_plays: { type: integer, example: 125 }
@@ -76,8 +83,8 @@ paths:
     # ==================== 1. AUTH & PROFILE ====================
     /api/auth/register:
         post:
-            tags: [1. Auth & Profile (LMK)]
-            summary: Đăng ký tài khoản (Server tự động uppercase role sang BUSINESS / ARTIST)
+            tags: [1. Auth & Profile]
+            summary: Đăng ký tài khoản
             requestBody:
                 required: true
                 content:
@@ -89,12 +96,7 @@ paths:
                                 email: { type: string, example: "highlands@business.vn" }
                                 password: { type: string, example: "password123" }
                                 full_name: { type: string, example: "Nguyễn Văn Đại Diện" }
-                                role:
-                                    {
-                                        type: string,
-                                        example: "BUSINESS",
-                                        description: "Chấp nhận cả chữ thường business/client/artist, server tự uppercase",
-                                    }
+                                role: { type: string, example: "BUSINESS" }
                                 business_name: { type: string, example: "Highlands Coffee - Nguyễn Du" }
                                 tax_code: { type: string, example: "0309998887" }
                                 business_address: { type: string, example: "75 Nguyễn Du, Quận 1, TP.HCM" }
@@ -103,12 +105,12 @@ paths:
                                 bank_account_number: { type: string, nullable: true }
             responses:
                 "201":
-                    description: Đăng ký thành công, trả về accessToken (1h) và gắn HttpOnly Cookie refreshToken (7d)
+                    description: Đăng ký thành công, trả về accessToken và gắn HttpOnly Cookie refreshToken
 
     /api/auth/login:
         post:
-            tags: [1. Auth & Profile (LMK)]
-            summary: Đăng nhập nhận Access Token (1h) & Refresh Token (HttpOnly Cookie 7d)
+            tags: [1. Auth & Profile]
+            summary: Đăng nhập nhận Access Token & Refresh Token
             requestBody:
                 required: true
                 content:
@@ -127,8 +129,8 @@ paths:
 
     /api/auth/refresh:
         post:
-            tags: [1. Auth & Profile (LMK)]
-            summary: Làm mới Access Token (1h) từ HttpOnly Cookie & xoay vòng Refresh Token
+            tags: [1. Auth & Profile]
+            summary: Làm mới Access Token từ HttpOnly Cookie & xoay vòng Refresh Token
             security: [{ refreshTokenCookie: [] }]
             responses:
                 "200":
@@ -136,8 +138,8 @@ paths:
 
     /api/auth/logout:
         post:
-            tags: [1. Auth & Profile (LMK)]
-            summary: Đăng xuất (Thu hồi Refresh Token trong DB & Xóa HttpOnly Cookie)
+            tags: [1. Auth & Profile]
+            summary: Đăng xuất
             security: [{ refreshTokenCookie: [] }]
             responses:
                 "200":
@@ -145,8 +147,8 @@ paths:
 
     /api/auth/forgot-password:
         post:
-            tags: [1. Auth & Profile (LMK)]
-            summary: Yêu cầu khôi phục mật khẩu (Tạo reset token hạn 15 phút)
+            tags: [1. Auth & Profile]
+            summary: Yêu cầu khôi phục mật khẩu
             requestBody:
                 required: true
                 content:
@@ -162,7 +164,7 @@ paths:
 
     /api/auth/reset-password:
         post:
-            tags: [1. Auth & Profile (LMK)]
+            tags: [1. Auth & Profile]
             summary: Đặt lại mật khẩu mới bằng resetToken và thu hồi toàn bộ phiên cũ
             requestBody:
                 required: true
@@ -180,7 +182,7 @@ paths:
 
     /api/auth/me:
         get:
-            tags: [1. Auth & Profile (LMK)]
+            tags: [1. Auth & Profile]
             summary: Lấy thông tin người dùng hiện tại từ Access Token
             security: [{ bearerAuth: [] }]
             responses:
@@ -189,7 +191,7 @@ paths:
 
     /api/auth/profile:
         put:
-            tags: [1. Auth & Profile (LMK)]
+            tags: [1. Auth & Profile]
             summary: Cập nhật hồ sơ doanh nghiệp hoặc thông tin ngân hàng nghệ sĩ
             security: [{ bearerAuth: [] }]
             requestBody:
@@ -212,7 +214,7 @@ paths:
 
     /api/auth/change-password:
         patch:
-            tags: [1. Auth & Profile (LMK)]
+            tags: [1. Auth & Profile]
             summary: Đổi mật khẩu và thu hồi các phiên đăng nhập cũ
             security: [{ bearerAuth: [] }]
             requestBody:
@@ -229,10 +231,10 @@ paths:
                 "200":
                     description: Đổi mật khẩu thành công
 
-    # ==================== 2. TRACKS, PRICING & TRACKING (ĐMK & NĐK - 8 Endpoints) ====================
+    # ==================== 2. TRACKS, PRICING & TRACKING ====================
     /api/pricing-tiers:
         get:
-            tags: [2. Tracks & Tracking (ĐMK)]
+            tags: [2. Tracks & Tracking]
             summary: Lấy danh sách 4 thứ hạng giá chuẩn
             responses:
                 "200":
@@ -240,8 +242,8 @@ paths:
 
     /api/tracks:
         get:
-            tags: [2. Tracks & Tracking (ĐMK)]
-            summary: Tìm kiếm & lọc danh sách bản nhạc đã APPROVED (Kèm cờ is_licensed_by_me)
+            tags: [2. Tracks & Tracking]
+            summary: Tìm kiếm & lọc danh sách bản nhạc đã APPROVED
             parameters:
                 - in: query
                   name: search
@@ -258,7 +260,7 @@ paths:
 
     /api/tracks/{id}:
         get:
-            tags: [2. Tracks & Tracking (ĐMK)]
+            tags: [2. Tracks & Tracking]
             summary: Xem chi tiết 1 bản nhạc
             parameters:
                 - in: path
@@ -271,7 +273,7 @@ paths:
 
     /api/track-play:
         post:
-            tags: [2. Tracks & Tracking (ĐMK)]
+            tags: [2. Tracks & Tracking]
             summary: Ghi nhận 1 lượt nghe hợp lệ (>30s) kèm chống spam
             security: [{ bearerAuth: [] }]
             requestBody:
@@ -290,7 +292,7 @@ paths:
 
     /api/artist/tracks:
         get:
-            tags: [2. Tracks & Tracking (ĐMK)]
+            tags: [2. Tracks & Tracking]
             summary: Nghệ sĩ xem danh sách các bản nhạc của mình (APPROVED, PENDING, REJECTED + lý do)
             security: [{ bearerAuth: [] }]
             responses:
@@ -299,8 +301,8 @@ paths:
 
     /api/artist/tracks/{id}:
         put:
-            tags: [2. Tracks & Tracking (ĐMK)]
-            summary: Nghệ sĩ cập nhật thông tin bản nhạc & mốc giây điệp khúc nghe thử (10-15s)
+            tags: [2. Tracks & Tracking]
+            summary: Nghệ sĩ cập nhật thông tin bản nhạc, ảnh bìa Cloudinary & mốc điệp khúc
             security: [{ bearerAuth: [] }]
             parameters:
                 - in: path
@@ -316,6 +318,8 @@ paths:
                             properties:
                                 title: { type: string }
                                 genre: { type: string }
+                                thumbnail_url: { type: string }
+                                thumbnail_public_id: { type: string }
                                 preview_start_seconds: { type: integer, example: 45 }
                                 preview_duration_seconds: { type: integer, minimum: 10, maximum: 15, example: 15 }
             responses:
@@ -324,8 +328,8 @@ paths:
 
     /api/artist/tracks/{id}/pricing:
         patch:
-            tags: [2. Tracks & Tracking (ĐMK)]
-            summary: Nghệ sĩ điều chỉnh thứ hạng giá hoặc % giảm giá (Không ảnh hưởng gói đã khóa giá)
+            tags: [2. Tracks & Tracking]
+            summary: Nghệ sĩ điều chỉnh thứ hạng giá hoặc % giảm giá
             security: [{ bearerAuth: [] }]
             parameters:
                 - in: path
@@ -354,17 +358,17 @@ paths:
                 "200":
                     description: Số liệu biểu đồ Artist Portal
 
-    # ==================== 3. PLAYLISTS (B2B WORKSPACE - 5 Endpoints) ====================
+    # ==================== 3. PLAYLISTS ====================
     /api/playlists:
         get:
-            tags: [3. Playlists (Workspace)]
+            tags: [3. Playlists]
             summary: Lấy danh sách các Playlist của khách hàng B2B
             security: [{ bearerAuth: [] }]
             responses:
                 "200":
                     description: Danh sách Playlist
         post:
-            tags: [3. Playlists (Workspace)]
+            tags: [3. Playlists]
             summary: Tạo Playlist mới
             security: [{ bearerAuth: [] }]
             requestBody:
@@ -383,8 +387,8 @@ paths:
 
     /api/playlists/{id}:
         get:
-            tags: [3. Playlists (Workspace)]
-            summary: Xem chi tiết Playlist kèm danh sách các bản nhạc (tracks) bên trong
+            tags: [3. Playlists]
+            summary: Xem chi tiết Playlist kèm danh sách các bản nhạc
             security: [{ bearerAuth: [] }]
             parameters:
                 - in: path
@@ -395,7 +399,7 @@ paths:
                 "200":
                     description: Chi tiết Playlist và danh sách tracks
         delete:
-            tags: [3. Playlists (Workspace)]
+            tags: [3. Playlists]
             summary: Xóa Playlist
             security: [{ bearerAuth: [] }]
             parameters:
@@ -409,7 +413,7 @@ paths:
 
     /api/playlists/{id}/tracks:
         post:
-            tags: [3. Playlists (Workspace)]
+            tags: [3. Playlists]
             summary: Thêm 1 bản nhạc vào Playlist
             security: [{ bearerAuth: [] }]
             parameters:
@@ -433,7 +437,7 @@ paths:
 
     /api/playlists/{id}/tracks/{trackId}:
         delete:
-            tags: [3. Playlists (Workspace)]
+            tags: [3. Playlists]
             summary: Xóa 1 bản nhạc khỏi Playlist
             security: [{ bearerAuth: [] }]
             parameters:
@@ -449,11 +453,11 @@ paths:
                 "200":
                     description: Đã xóa track khỏi Playlist
 
-    # ==================== 4. AUDIO UPLOAD & ANTI-PIRACY STREAM (NMT & TĐM - 3 Endpoints) ====================
+    # ==================== 4. CLOUDINARY THUMBNAIL & R2 AUDIO STREAM ====================
     /api/audio/upload:
         post:
-            tags: [4. Audio Upload & Stream (NMT)]
-            summary: Nghệ sĩ tải lên file .mp3 kèm chọn hạng giá và đoạn điệp khúc 10-15s
+            tags: [4. Audio R2 & Cloudinary Upload]
+            summary: Nghệ sĩ tải lên file .mp3 (lưu Cloudflare R2) và ảnh bìa thumbnail
             security: [{ bearerAuth: [] }]
             requestBody:
                 required: true
@@ -463,7 +467,18 @@ paths:
                             type: object
                             required: [audio, title, tier_id]
                             properties:
-                                audio: { type: string, format: binary }
+                                audio:
+                                    {
+                                        type: string,
+                                        format: binary,
+                                        description: "File nhạc .mp3 tải lên Cloudflare R2",
+                                    }
+                                thumbnail:
+                                    {
+                                        type: string,
+                                        format: binary,
+                                        description: "File ảnh bìa (.jpg/.png/.webp) tải lên Cloudinary",
+                                    }
                                 title: { type: string, example: "Gió Mùa Thu" }
                                 genre: { type: string, example: "Acoustic" }
                                 tier_id: { type: integer, example: 2 }
@@ -472,12 +487,12 @@ paths:
                                 preview_duration_seconds: { type: integer, example: 15 }
             responses:
                 "201":
-                    description: Upload thành công, chờ Admin duyệt (PENDING)
+                    description: Upload lên Cloudflare R2 & Cloudinary thành công, chờ Admin duyệt (PENDING)
 
     /api/audio/stream-token/{trackId}:
         post:
-            tags: [4. Audio Upload & Stream (NMT)]
-            summary: Cấp stream_token ngắn hạn (2 phút) để giấu link gốc và chặn tải lậu
+            tags: [4. Audio R2 & Cloudinary Upload]
+            summary: Cấp stream_token ngắn hạn để giấu Object Key trên Cloudflare R2 và chặn tải lậu
             parameters:
                 - in: path
                   name: trackId
@@ -489,8 +504,8 @@ paths:
 
     /api/audio/stream/{trackId}:
         get:
-            tags: [4. Audio Upload & Stream (NMT)]
-            summary: Stream chunk nhạc (.mp3) qua HTTP Range dựa trên stream_token
+            tags: [4. Audio R2 & Cloudinary Upload]
+            summary: Đọc luồng dữ liệu từ Cloudflare R2 và stream chunk về Web Player
             parameters:
                 - in: path
                   name: trackId
@@ -502,20 +517,20 @@ paths:
                   schema: { type: string }
             responses:
                 "206":
-                    description: Partial Content (Audio Stream Chunk)
+                    description: Partial Content (Audio Stream Chunk từ Cloudflare R2)
 
-    # ==================== 5. SERVER CART, CHECKOUT & SUBSCRIPTIONS (NTP & BĐPT - 7 Endpoints) ====================
+    # ==================== 5. SERVER CART, CHECKOUT & SUBSCRIPTIONS ====================
     /api/cart:
         get:
-            tags: [5. Cart & Subscriptions (NTP)]
+            tags: [5. Cart & Subscriptions]
             summary: Lấy giỏ hàng đồng bộ trên máy chủ của tài khoản B2B
             security: [{ bearerAuth: [] }]
             responses:
                 "200":
                     description: Danh sách tracks trong giỏ hàng
         post:
-            tags: [5. Cart & Subscriptions (NTP)]
-            summary: Thêm bản nhạc vào giỏ hàng (chọn từ 1 đến 12 tháng)
+            tags: [5. Cart & Subscriptions]
+            summary: Thêm bản nhạc vào giỏ hàng
             security: [{ bearerAuth: [] }]
             requestBody:
                 required: true
@@ -531,7 +546,7 @@ paths:
                 "200":
                     description: Đã thêm vào giỏ hàng
         delete:
-            tags: [5. Cart & Subscriptions (NTP)]
+            tags: [5. Cart & Subscriptions]
             summary: Làm trống toàn bộ giỏ hàng
             security: [{ bearerAuth: [] }]
             responses:
@@ -540,8 +555,8 @@ paths:
 
     /api/cart/{trackId}:
         patch:
-            tags: [5. Cart & Subscriptions (NTP)]
-            summary: Đổi nhanh số tháng muốn mua (1..12) của bản nhạc trong giỏ
+            tags: [5. Cart & Subscriptions]
+            summary: Đổi nhanh số tháng muốn mua của bản nhạc trong giỏ
             security: [{ bearerAuth: [] }]
             parameters:
                 - in: path
@@ -561,7 +576,7 @@ paths:
                 "200":
                     description: Đã cập nhật số tháng trong giỏ
         delete:
-            tags: [5. Cart & Subscriptions (NTP)]
+            tags: [5. Cart & Subscriptions]
             summary: Xóa 1 bản nhạc khỏi giỏ hàng
             security: [{ bearerAuth: [] }]
             parameters:
@@ -575,8 +590,8 @@ paths:
 
     /api/payments/mock-checkout:
         post:
-            tags: [5. Cart & Subscriptions (NTP)]
-            summary: Giả lập thanh toán giỏ hàng (Khóa giá, chia 70-30 từng tháng, xuất 1 Bill tổng)
+            tags: [5. Cart & Subscriptions]
+            summary: Giả lập thanh toán giỏ hàng
             security: [{ bearerAuth: [] }]
             requestBody:
                 required: true
@@ -592,7 +607,7 @@ paths:
 
     /api/payments/history:
         get:
-            tags: [5. Cart & Subscriptions (NTP)]
+            tags: [5. Cart & Subscriptions]
             summary: Lịch sử hóa đơn thanh toán của khách hàng B2B
             security: [{ bearerAuth: [] }]
             responses:
@@ -601,18 +616,18 @@ paths:
 
     /api/subscriptions/my-licenses:
         get:
-            tags: [5. Cart & Subscriptions (NTP)]
+            tags: [5. Cart & Subscriptions]
             summary: Kho quản lý gói bản quyền đã mua & link tải Giấy chứng nhận PDF
             security: [{ bearerAuth: [] }]
             responses:
                 "200":
                     description: Danh sách bản quyền của doanh nghiệp
 
-    # ==================== 6. PDF CERTIFICATES (BNQ - 2 Endpoints) ====================
+    # ==================== 6. PDF CERTIFICATES ====================
     /api/certificates/generate/{orderBatchCode}:
         post:
-            tags: [6. PDF Certificates (BNQ)]
-            summary: Sinh file PDF Giấy chứng nhận cho đơn hàng (In 1 Bill cho cả 1..12 tháng)
+            tags: [6. PDF Certificates]
+            summary: Sinh file PDF Giấy chứng nhận cho đơn hàng
             security: [{ bearerAuth: [] }]
             parameters:
                 - in: path
@@ -625,7 +640,7 @@ paths:
 
     /api/certificates/download/{certificateCode}:
         get:
-            tags: [6. PDF Certificates (BNQ)]
+            tags: [6. PDF Certificates]
             summary: Tải xuống file PDF Giấy chứng nhận bản quyền
             security: [{ bearerAuth: [] }]
             parameters:
@@ -637,10 +652,10 @@ paths:
                 "200":
                     description: File PDF binary stream
 
-    # ==================== 7. ADMIN PORTAL (BĐH & LMK - 7 Endpoints) ====================
+    # ==================== 7. ADMIN PORTAL ====================
     /api/admin/overview:
         get:
-            tags: [7. Admin Portal (BĐH)]
+            tags: [7. Admin Portal]
             summary: Thống kê tổng quan toàn sàn cho Admin Dashboard
             security: [{ bearerAuth: [] }]
             responses:
@@ -649,8 +664,8 @@ paths:
 
     /api/admin/users:
         get:
-            tags: [7. Admin Portal (BĐH)]
-            summary: Danh sách người dùng toàn hệ thống (Lọc theo role, is_active)
+            tags: [7. Admin Portal]
+            summary: Danh sách người dùng toàn hệ thống
             security: [{ bearerAuth: [] }]
             responses:
                 "200":
@@ -658,8 +673,8 @@ paths:
 
     /api/admin/users/{id}/status:
         patch:
-            tags: [7. Admin Portal (BĐH)]
-            summary: Admin khóa/mở khóa tài khoản vi phạm chính sách (Tự động thu hồi Refresh Token)
+            tags: [7. Admin Portal]
+            summary: Admin khóa/mở khóa tài khoản vi phạm chính sách
             security: [{ bearerAuth: [] }]
             parameters:
                 - in: path
@@ -681,8 +696,8 @@ paths:
 
     /api/admin/tracks:
         get:
-            tags: [7. Admin Portal (BĐH)]
-            summary: Danh sách bản nhạc toàn hệ thống để Admin kiểm duyệt (Lọc theo status)
+            tags: [7. Admin Portal]
+            summary: Danh sách bản nhạc toàn hệ thống để Admin kiểm duyệt
             security: [{ bearerAuth: [] }]
             responses:
                 "200":
@@ -690,7 +705,7 @@ paths:
 
     /api/admin/tracks/{id}/status:
         patch:
-            tags: [7. Admin Portal (BĐH)]
+            tags: [7. Admin Portal]
             summary: Admin duyệt (APPROVED) hoặc từ chối (REJECTED kèm lý do) bản nhạc
             security: [{ bearerAuth: [] }]
             parameters:
@@ -714,7 +729,7 @@ paths:
 
     /api/admin/pricing-tiers/{id}:
         patch:
-            tags: [7. Admin Portal (BĐH)]
+            tags: [7. Admin Portal]
             summary: Admin can thiệp điều chỉnh mức giá chuẩn của Thứ hạng giá qua API
             security: [{ bearerAuth: [] }]
             parameters:
@@ -737,7 +752,7 @@ paths:
 
     /api/admin/licenses:
         get:
-            tags: [7. Admin Portal (BĐH)]
+            tags: [7. Admin Portal]
             summary: Admin xem danh sách và lịch sử cấp phép toàn hệ thống
             security: [{ bearerAuth: [] }]
             responses:
@@ -746,7 +761,7 @@ paths:
 
     /api/admin/subscriptions/{orderBatchCode}/activate:
         patch:
-            tags: [7. Admin Portal (BĐH)]
+            tags: [7. Admin Portal]
             summary: Admin kích hoạt gói cước thủ công cho đơn hàng đang PENDING
             security: [{ bearerAuth: [] }]
             parameters:

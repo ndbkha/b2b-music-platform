@@ -1,8 +1,8 @@
 {
     "info": {
-        "name": "B2B Music Platform - Complete API & Mock Data v3.0 (LMK)",
-        "_postman_id": "b2b-music-platform-lmk-v3-2026",
-        "description": "Bộ Postman Collection (39 Endpoints) đồng bộ thuật ngữ `tracks`, hỗ trợ Access Token (1h) + HttpOnly Cookie Refresh Token (7d), Forgot/Reset Password, Playlists, Stream Token chống tải lậu, Giỏ hàng đồng bộ Server & Khóa giá 12 tháng.",
+        "name": "B2B Music Platform - Complete API & Mock Data v1.0",
+        "_postman_id": "b2b-music-platform-lmk-v1-0-2026",
+        "description": "Bộ Postman Collection tích hợp Cloudinary + Cloudflare R2, đồng bộ `tracks`, Access Token + HttpOnly Cookie Refresh Token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "variable": [
@@ -11,36 +11,10 @@
     ],
     "item": [
         {
-            "name": "1. Auth, Refresh Cookie & Password Recovery (LMK)",
+            "name": "1. Auth, Refresh Cookie & Password Recovery",
             "item": [
                 {
-                    "name": "POST Register (Server tự uppercase role)",
-                    "request": {
-                        "method": "POST",
-                        "header": [{ "key": "Content-Type", "value": "application/json" }],
-                        "url": "{{baseUrl}}/api/auth/register",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"email\": \"highlands@business.vn\",\n  \"password\": \"password123\",\n  \"full_name\": \"Nguyễn Văn Đại Diện\",\n  \"role\": \"client\",\n  \"business_name\": \"Highlands Coffee - Nguyễn Du\",\n  \"tax_code\": \"0309998887\",\n  \"business_address\": \"75 Nguyễn Du, Quận 1, TP.HCM\"\n}"
-                        }
-                    },
-                    "response": [
-                        {
-                            "name": "201 Created - Mock Register",
-                            "status": "Created",
-                            "code": 201,
-                            "header": [
-                                {
-                                    "key": "Set-Cookie",
-                                    "value": "refreshToken=rt_9f8e7d6c5b4a; HttpOnly; Path=/api/auth; Max-Age=604800; SameSite=Lax"
-                                }
-                            ],
-                            "body": "{\n  \"success\": true,\n  \"message\": \"Đăng ký tài khoản thành công\",\n  \"data\": {\n    \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"expiresIn\": 3600,\n    \"user\": {\n      \"id\": 7,\n      \"email\": \"highlands@business.vn\",\n      \"full_name\": \"Nguyễn Văn Đại Diện\",\n      \"role\": \"BUSINESS\",\n      \"is_active\": true,\n      \"business_name\": \"Highlands Coffee - Nguyễn Du\",\n      \"tax_code\": \"0309998887\",\n      \"business_address\": \"75 Nguyễn Du, Quận 1, TP.HCM\"\n    }\n  }\n}"
-                        }
-                    ]
-                },
-                {
-                    "name": "POST Login (Access Token 1h + HttpOnly Cookie 7d)",
+                    "name": "POST Login",
                     "request": {
                         "method": "POST",
                         "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -64,34 +38,14 @@
                             "body": "{\n  \"success\": true,\n  \"message\": \"Đăng nhập thành công\",\n  \"data\": {\n    \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"expiresIn\": 3600,\n    \"user\": {\n      \"id\": 4,\n      \"email\": \"phela@business.vn\",\n      \"full_name\": \"Lê Văn Quản Lý\",\n      \"role\": \"BUSINESS\",\n      \"is_active\": true,\n      \"business_name\": \"Phê La Coffee & Tea - Chi nhánh Quận 1\",\n      \"tax_code\": \"0316543210\",\n      \"business_address\": \"125 Nguyễn Huệ, Quận 1, TP.HCM\"\n    }\n  }\n}"
                         }
                     ]
-                },
-                {
-                    "name": "POST Forgot Password (Tạo mã khôi phục hạn 15m)",
-                    "request": {
-                        "method": "POST",
-                        "header": [{ "key": "Content-Type", "value": "application/json" }],
-                        "url": "{{baseUrl}}/api/auth/forgot-password",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"email\": \"phela@business.vn\"\n}"
-                        }
-                    },
-                    "response": [
-                        {
-                            "name": "200 OK - Mock Forgot Password",
-                            "status": "OK",
-                            "code": 200,
-                            "body": "{\n  \"success\": true,\n  \"message\": \"Yêu cầu đặt lại mật khẩu đã được tạo (Hiệu lực 15 phút)\",\n  \"data\": {\n    \"resetToken\": \"rst_8899aabbccddeeff\",\n    \"expiresInSeconds\": 900\n  }\n}"
-                        }
-                    ]
                 }
             ]
         },
         {
-            "name": "2. Tracks, Chorus Preview & Play Tracking (ĐMK & BĐPT & TĐM)",
+            "name": "2. Tracks & Tracking",
             "item": [
                 {
-                    "name": "GET Danh sách Tracks (Kèm 10-15s Điệp khúc & Cờ is_licensed_by_me)",
+                    "name": "GET Danh sách Tracks",
                     "request": {
                         "method": "GET",
                         "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
@@ -102,72 +56,23 @@
                             "name": "200 OK - Mock Tracks List",
                             "status": "OK",
                             "code": 200,
-                            "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"artist_id\": 2,\n      \"tier_id\": 2,\n      \"tier_code\": \"STANDARD\",\n      \"title\": \"Nắng Sớm Sài Gòn (Acoustic)\",\n      \"artist_name\": \"Hoàng Dũng Indie\",\n      \"genre\": \"Acoustic\",\n      \"duration_seconds\": 215,\n      \"preview_start_seconds\": 45,\n      \"preview_duration_seconds\": 15,\n      \"base_monthly_price\": 200000,\n      \"discount_percent\": 0,\n      \"current_monthly_price\": 200000,\n      \"status\": \"APPROVED\",\n      \"total_plays\": 125,\n      \"is_licensed_by_me\": true\n    }\n  ]\n}"
+                            "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"artist_id\": 2,\n      \"tier_id\": 2,\n      \"tier_code\": \"STANDARD\",\n      \"title\": \"Nắng Sớm Sài Gòn (Acoustic)\",\n      \"artist_name\": \"Hoàng Dũng Indie\",\n      \"genre\": \"Acoustic\",\n      \"duration_seconds\": 215,\n      \"preview_start_seconds\": 45,\n      \"preview_duration_seconds\": 15,\n      \"base_monthly_price\": 200000,\n      \"discount_percent\": 0,\n      \"current_monthly_price\": 200000,\n      \"thumbnail_url\": \"https://res.cloudinary.com/demo/image/upload/v1700000001/music-b2b/thumbnails/nang-som-sai-gon.jpg\",\n      \"thumbnail_public_id\": \"music-b2b/thumbnails/nang-som-sai-gon\",\n      \"audio_r2_key\": \"audio/2026/11/sample-nang-som.mp3\",\n      \"status\": \"APPROVED\",\n      \"total_plays\": 125,\n      \"is_licensed_by_me\": true\n    }\n  ]\n}"
                         }
                     ]
                 },
                 {
-                    "name": "POST Track Play (>30s)",
+                    "name": "POST Upload Track",
                     "request": {
                         "method": "POST",
-                        "header": [
-                            { "key": "Content-Type", "value": "application/json" },
-                            { "key": "Authorization", "value": "Bearer {{accessToken}}" }
-                        ],
-                        "url": "{{baseUrl}}/api/track-play",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"track_id\": 1,\n  \"listened_seconds\": 35\n}"
-                        }
+                        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                        "url": "{{baseUrl}}/api/audio/upload"
                     },
                     "response": [
                         {
-                            "name": "201 Created - Mock Track Play",
+                            "name": "201 Created - Mock Upload R2 & Cloudinary",
                             "status": "Created",
                             "code": 201,
-                            "body": "{\n  \"success\": true,\n  \"message\": \"Đã ghi nhận 1 lượt nghe hợp lệ (>30s)\",\n  \"data\": {\n    \"play_id\": 8,\n    \"track_id\": 1,\n    \"played_month\": \"2026-11\",\n    \"new_total_plays\": 126\n  }\n}"
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "name": "3. Playlists Workspace (B2B Client)",
-            "item": [
-                {
-                    "name": "GET Chi tiết Playlist kèm Tracks",
-                    "request": {
-                        "method": "GET",
-                        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-                        "url": "{{baseUrl}}/api/playlists/1"
-                    },
-                    "response": [
-                        {
-                            "name": "200 OK - Mock Playlist Detail",
-                            "status": "OK",
-                            "code": 200,
-                            "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Nhạc Sáng Acoustic Phê La\",\n    \"description\": \"Danh sách nhạc nhẹ nhàng khung giờ 07:00 - 11:00 sáng\",\n    \"tracks\": [\n      {\n        \"track_id\": 1,\n        \"position\": 1,\n        \"title\": \"Nắng Sớm Sài Gòn (Acoustic)\",\n        \"artist_name\": \"Hoàng Dũng Indie\",\n        \"duration_seconds\": 215\n      },\n      {\n        \"track_id\": 3,\n        \"position\": 2,\n        \"title\": \"Mưa Trên Phố Cổ (Lofi Mix)\",\n        \"artist_name\": \"Tâm Lofi Chill\",\n        \"duration_seconds\": 180\n      }\n    ]\n  }\n}"
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "name": "4. Server Cart, Checkout 12 Tháng & Certificates (NTP & BNQ & BĐPT)",
-            "item": [
-                {
-                    "name": "GET Giỏ hàng đồng bộ trên Server",
-                    "request": {
-                        "method": "GET",
-                        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-                        "url": "{{baseUrl}}/api/cart"
-                    },
-                    "response": [
-                        {
-                            "name": "200 OK - Mock Server Cart",
-                            "status": "OK",
-                            "code": 200,
-                            "body": "{\n  \"success\": true,\n  \"data\": {\n    \"user_id\": 4,\n    \"items\": [\n      {\n        \"cart_item_id\": 1,\n        \"track_id\": 2,\n        \"title\": \"Chiều Thu Hà Nội\",\n        \"artist_name\": \"Hoàng Dũng Indie\",\n        \"current_monthly_price\": 315000,\n        \"months\": 3,\n        \"subtotal\": 945000\n      },\n      {\n        \"cart_item_id\": 2,\n        \"track_id\": 4,\n        \"title\": \"Bản Giao Hưởng Mùa Đông\",\n        \"artist_name\": \"Hoàng Dũng Indie\",\n        \"current_monthly_price\": 400000,\n        \"months\": 12,\n        \"subtotal\": 4800000\n      }\n    ],\n    \"total_cart_amount\": 5745000\n  }\n}"
+                            "body": "{\n  \"success\": true,\n  \"message\": \"Tải bản nhạc lên thành công. Đang chờ Admin duyệt.\",\n  \"data\": {\n    \"id\": 7,\n    \"title\": \"Gió Mùa Thu\",\n    \"artist_name\": \"Hoàng Dũng Indie\",\n    \"tier_id\": 2,\n    \"current_monthly_price\": 200000,\n    \"thumbnail_url\": \"https://res.cloudinary.com/demo/image/upload/v1700000099/music-b2b/thumbnails/gio-mua-thu.jpg\",\n    \"thumbnail_public_id\": \"music-b2b/thumbnails/gio-mua-thu\",\n    \"audio_r2_key\": \"audio/2026/11/gio-mua-thu-1700000099.mp3\",\n    \"status\": \"PENDING\"\n  }\n}"
                         }
                     ]
                 }
