@@ -1,0 +1,82 @@
+{
+    "info": {
+        "name": "B2B Music Platform - Complete API & Mock Data v1.0",
+        "_postman_id": "b2b-music-platform-lmk-v1-0-2026",
+        "description": "Bộ Postman Collection tích hợp Cloudinary + Cloudflare R2, đồng bộ `tracks`, Access Token + HttpOnly Cookie Refresh Token.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        { "key": "baseUrl", "value": "http://localhost:8080" },
+        { "key": "accessToken", "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock-access-token" }
+    ],
+    "item": [
+        {
+            "name": "1. Auth, Refresh Cookie & Password Recovery",
+            "item": [
+                {
+                    "name": "POST Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [{ "key": "Content-Type", "value": "application/json" }],
+                        "url": "{{baseUrl}}/api/auth/login",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"phela@business.vn\",\n  \"password\": \"password123\"\n}"
+                        }
+                    },
+                    "response": [
+                        {
+                            "name": "200 OK - Mock Login",
+                            "status": "OK",
+                            "code": 200,
+                            "header": [
+                                {
+                                    "key": "Set-Cookie",
+                                    "value": "refreshToken=rt_1a2b3c4d5e6f; HttpOnly; Path=/api/auth; Max-Age=604800; SameSite=Lax"
+                                }
+                            ],
+                            "body": "{\n  \"success\": true,\n  \"message\": \"Đăng nhập thành công\",\n  \"data\": {\n    \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"expiresIn\": 3600,\n    \"user\": {\n      \"id\": 4,\n      \"email\": \"phela@business.vn\",\n      \"full_name\": \"Lê Văn Quản Lý\",\n      \"role\": \"BUSINESS\",\n      \"is_active\": true,\n      \"business_name\": \"Phê La Coffee & Tea - Chi nhánh Quận 1\",\n      \"tax_code\": \"0316543210\",\n      \"business_address\": \"125 Nguyễn Huệ, Quận 1, TP.HCM\"\n    }\n  }\n}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "2. Tracks & Tracking",
+            "item": [
+                {
+                    "name": "GET Danh sách Tracks",
+                    "request": {
+                        "method": "GET",
+                        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                        "url": "{{baseUrl}}/api/tracks?search=Nắng"
+                    },
+                    "response": [
+                        {
+                            "name": "200 OK - Mock Tracks List",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"artist_id\": 2,\n      \"tier_id\": 2,\n      \"tier_code\": \"STANDARD\",\n      \"title\": \"Nắng Sớm Sài Gòn (Acoustic)\",\n      \"artist_name\": \"Hoàng Dũng Indie\",\n      \"genre\": \"Acoustic\",\n      \"duration_seconds\": 215,\n      \"preview_start_seconds\": 45,\n      \"preview_duration_seconds\": 15,\n      \"base_monthly_price\": 200000,\n      \"discount_percent\": 0,\n      \"current_monthly_price\": 200000,\n      \"thumbnail_url\": \"https://res.cloudinary.com/demo/image/upload/v1700000001/music-b2b/thumbnails/nang-som-sai-gon.jpg\",\n      \"thumbnail_public_id\": \"music-b2b/thumbnails/nang-som-sai-gon\",\n      \"audio_r2_key\": \"audio/2026/11/sample-nang-som.mp3\",\n      \"status\": \"APPROVED\",\n      \"total_plays\": 125,\n      \"is_licensed_by_me\": true\n    }\n  ]\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "POST Upload Track",
+                    "request": {
+                        "method": "POST",
+                        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                        "url": "{{baseUrl}}/api/audio/upload"
+                    },
+                    "response": [
+                        {
+                            "name": "201 Created - Mock Upload R2 & Cloudinary",
+                            "status": "Created",
+                            "code": 201,
+                            "body": "{\n  \"success\": true,\n  \"message\": \"Tải bản nhạc lên thành công. Đang chờ Admin duyệt.\",\n  \"data\": {\n    \"id\": 7,\n    \"title\": \"Gió Mùa Thu\",\n    \"artist_name\": \"Hoàng Dũng Indie\",\n    \"tier_id\": 2,\n    \"current_monthly_price\": 200000,\n    \"thumbnail_url\": \"https://res.cloudinary.com/demo/image/upload/v1700000099/music-b2b/thumbnails/gio-mua-thu.jpg\",\n    \"thumbnail_public_id\": \"music-b2b/thumbnails/gio-mua-thu\",\n    \"audio_r2_key\": \"audio/2026/11/gio-mua-thu-1700000099.mp3\",\n    \"status\": \"PENDING\"\n  }\n}"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
