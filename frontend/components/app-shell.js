@@ -26,6 +26,7 @@ import { useTheme } from "@/lib/theme";
 
 const B2B_NAV = [
   { href: "/app", label: "Tổng quan", icon: IconHome, exact: true },
+  { href: "/player", label: "Trình phát nhạc", icon: IconPlaylist },
   { href: "/app/library", label: "Thư viện", icon: IconLibrary },
   { href: "/app/playlists", label: "Playlist", icon: IconPlaylist },
   { href: "/app/uploads", label: "Tải lên", icon: IconUpload },

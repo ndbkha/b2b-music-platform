@@ -1,0 +1,16 @@
+{
+  "source": "User-supplied Figma Make App.tsx and index.css",
+  "cover": "https://images.unsplash.com/photo-1645677020082-721a854c24f2?auto=format&fit=crop&w=900&q=85",
+  "thumbnail": "https://images.unsplash.com/photo-1645677020082-721a854c24f2?auto=format&fit=crop&w=180&q=70",
+  "fonts": "https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap",
+  "files": [
+    "cafe-cover.jpg",
+    "cafe-thumb.jpg",
+    "font-0.ttf",
+    "font-1.ttf",
+    "font-2.ttf",
+    "font-3.ttf",
+    "font-4.ttf",
+    "font-5.ttf"
+  ]
+}

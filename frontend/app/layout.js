@@ -1,6 +1,8 @@
 import "./globals.css";
 import { Plus_Jakarta_Sans, Fira_Code } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
+import { PlayerProvider } from "@/lib/player";
+import PlayerBar from "@/components/player-bar";
 import { themeInitScript } from "@/lib/theme";
 
 const sans = Plus_Jakarta_Sans({
@@ -40,7 +42,12 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className={`${sans.variable} ${mono.variable}`}>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <PlayerProvider>
+            {children}
+            <PlayerBar />
+          </PlayerProvider>
+        </AuthProvider>
       </body>
     </html>
   );
