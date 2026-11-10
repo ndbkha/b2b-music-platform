@@ -1,6 +1,7 @@
 "use client";
 
 import { usePlayer, formatTime } from "@/lib/player";
+import { usePathname } from "next/navigation";
 import {
   IconPause,
   IconPlay,
@@ -14,13 +15,17 @@ import {
 
 export default function PlayerBar() {
   const p = usePlayer();
+  const pathname = usePathname();
   const { track } = p;
-  if (!track) return null;
+  if (!track || pathname === "/player") return null;
 
   const pct = p.duration ? (p.currentTime / p.duration) * 100 : 0;
 
   return (
     <footer
+      data-web-player
+      onContextMenu={(event) => event.preventDefault()}
+      aria-busy={p.loading}
       role="region"
       aria-label="Bố cục trình phát nhạc"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[color-mix(in_srgb,var(--bg-elevated)_92%,transparent)] backdrop-blur-md"
@@ -37,7 +42,20 @@ export default function PlayerBar() {
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{track.title}</p>
-            <p className="truncate text-xs text-[var(--fg-subtle)]">{track.artist}</p>
+            <p
+              className="truncate text-xs text-[var(--fg-subtle)]"
+              title={p.error || track.artist}
+              role={p.error ? "alert" : "status"}
+            >
+              {p.error ||
+                (p.loading
+                  ? "Đang tải âm thanh…"
+                  : p.tracking === "retry"
+                    ? "Chưa gửi được lượt nghe; sẽ thử lại."
+                    : p.tracking === "recorded"
+                      ? "Đã ghi nhận lượt nghe"
+                      : track.artist)}
+            </p>
           </div>
         </div>
 
@@ -59,7 +77,11 @@ export default function PlayerBar() {
               aria-label={p.isPlaying ? "Tạm dừng" : "Phát"}
               className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-500)] text-white shadow-md transition-transform duration-[var(--dur-fast)] hover:scale-105 active:scale-95"
             >
-              {p.isPlaying ? <IconPause size={20} aria-hidden="true" /> : <IconPlay size={20} aria-hidden="true" />}
+              {p.isPlaying ? (
+                <IconPause size={20} aria-hidden="true" />
+              ) : (
+                <IconPlay size={20} aria-hidden="true" />
+              )}
             </button>
             <button
               type="button"
@@ -76,9 +98,10 @@ export default function PlayerBar() {
             <input
               type="range"
               min={0}
-              max={p.duration || 0}
+              max={p.duration || 1}
               step={0.1}
-              value={p.currentTime}
+              value={Math.min(p.currentTime, p.duration || 1)}
+              disabled={!p.duration}
               onChange={(e) => p.seek(Number(e.target.value))}
               aria-label="Thanh tua bản nhạc"
               className="h-1 flex-1 cursor-pointer appearance-none rounded-full bg-[var(--surface-hover)] accent-[var(--brand-500)]"
@@ -119,7 +142,7 @@ export default function PlayerBar() {
           />
           <button
             type="button"
-            onClick={() => p.playTrack(null, [])}
+            onClick={p.stop}
             aria-label="Đóng trình phát"
             className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--fg-subtle)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]"
           >
