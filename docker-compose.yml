@@ -20,11 +20,21 @@ services:
     build:
       context: ./backend
       target: development
+    env_file:
+      - .env
     environment:
       PORT: 8080
       DATABASE_URL: postgresql://admin:password123@db:5432/music_b2b
       JWT_SECRET: local-development-secret
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-music-b2b-audio}
+      R2_ENDPOINT: ${R2_ENDPOINT}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     volumes:
