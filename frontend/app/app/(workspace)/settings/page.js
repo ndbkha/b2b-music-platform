@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { getRoleConfig } from "@/lib/roles";
 import { useTheme } from "@/lib/theme";
 import { Avatar, Button, Card, Field, PageHeader } from "@/components/ui";
 import { IconMoon, IconSun } from "@/components/icons";
@@ -65,7 +66,7 @@ export default function SettingsPage() {
             <Field label="Vai trò" htmlFor="s-role">
               <input
                 id="s-role"
-                value={user?.role === "admin" ? "Quản trị viên hệ thống" : "Thành viên tổ chức"}
+                value={getRoleConfig(user?.role).label}
                 readOnly
                 disabled
                 className="input"

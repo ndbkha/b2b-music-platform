@@ -23,15 +23,21 @@ import {
 import { Avatar, Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
+import { getRoleConfig } from "@/lib/roles";
 
-const B2B_NAV = [
+const CLIENT_NAV = [
   { href: "/app", label: "Tổng quan", icon: IconHome, exact: true },
   { href: "/player", label: "Trình phát nhạc", icon: IconPlaylist },
   { href: "/app/library", label: "Thư viện", icon: IconLibrary },
   { href: "/app/playlists", label: "Playlist", icon: IconPlaylist },
-  { href: "/app/uploads", label: "Tải lên", icon: IconUpload },
-  { href: "/app/team", label: "Đội nhóm", icon: IconUsers },
   { href: "/app/billing", label: "Gói & thanh toán", icon: IconCreditCard },
+];
+
+const ARTIST_NAV = [
+  { href: "/app", label: "Tổng quan", icon: IconHome, exact: true },
+  { href: "/app/uploads", label: "Đăng tải nhạc", icon: IconUpload },
+  { href: "/app/library", label: "Nhạc của tôi", icon: IconLibrary },
+  { href: "/app/settings", label: "Cài đặt", icon: IconSettings },
 ];
 
 const ADMIN_NAV = [
@@ -92,7 +98,7 @@ function Sidebar({ nav, user, onLogout }) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{user?.display_name}</p>
             <p className="truncate text-xs text-[var(--fg-subtle)]">
-              {user?.role === "admin" ? "Quản trị viên" : user?.organization_name || "Thành viên"}
+              {getRoleConfig(user?.role).label}
             </p>
           </div>
           <button
@@ -251,7 +257,12 @@ export default function AppShell({ children, variant = "b2b", requiresPlayer = f
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const nav = variant === "admin" ? ADMIN_NAV : B2B_NAV;
+  const nav =
+    variant === "admin"
+      ? ADMIN_NAV
+      : user?.role === "artist"
+        ? ARTIST_NAV
+        : CLIENT_NAV;
 
   useEffect(() => {
     if (loading) return;
@@ -260,9 +271,8 @@ export default function AppShell({ children, variant = "b2b", requiresPlayer = f
     } else if (variant === "admin") {
       // Chỉ quản trị viên hệ thống được vào khu vực admin
       if (user.role !== "admin") router.replace("/app");
-    } else if (user.role === "admin") {
-      // Quản trị viên hệ thống không thuộc tổ chức nào — chuyển sang khu admin
-      router.replace("/admin");
+    } else if (!["artist", "client"].includes(user.role)) {
+      router.replace("/login");
     }
   }, [user, loading, router, variant]);
 
@@ -293,4 +303,4 @@ export default function AppShell({ children, variant = "b2b", requiresPlayer = f
   );
 }
 
-export { B2B_NAV, ADMIN_NAV };
+export { CLIENT_NAV, ARTIST_NAV, ADMIN_NAV };

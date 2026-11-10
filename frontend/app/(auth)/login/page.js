@@ -8,6 +8,7 @@ import AuthLayout from "@/components/auth-layout";
 import { Button, Field } from "@/components/ui";
 import { IconAlert, IconArrowRight, IconCheck } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
+import { getRoleConfig } from "@/lib/roles";
 
 const HIGHLIGHTS = [
   "Thư viện nhạc riêng cho tổ chức, không chia sẻ chéo khách hàng",
@@ -45,7 +46,7 @@ function LoginForm() {
     setSubmitting(true);
     try {
       const user = await login(email.trim(), password);
-      router.push(user.role === "admin" ? "/admin" : next);
+      router.push(getRoleConfig(user.role).home || next);
     } catch (err) {
       setError(err.message || "Không thể đăng nhập. Vui lòng thử lại.");
       setSubmitting(false);

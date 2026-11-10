@@ -1,3 +1,5 @@
+import { AuthProvider } from "@/lib/auth";
+
 export default function AuthRouteLayout({ children }) {
-  return children;
+  return <AuthProvider>{children}</AuthProvider>;
 }

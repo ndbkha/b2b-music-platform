@@ -1,23 +1,4 @@
 import "./globals.css";
-import { Plus_Jakarta_Sans, Fira_Code } from "next/font/google";
-import { AuthProvider } from "@/lib/auth";
-import { PlayerProvider } from "@/lib/player";
-import PlayerBar from "@/components/player-bar";
-import { themeInitScript } from "@/lib/theme";
-
-const sans = Plus_Jakarta_Sans({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "600", "700", "800"],
-  variable: "--font-sans-loaded",
-  display: "swap",
-});
-
-const mono = Fira_Code({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-mono-loaded",
-  display: "swap",
-});
 
 export const metadata = {
   title: {
@@ -38,17 +19,7 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="vi" data-theme="dark" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
-      <body className={`${sans.variable} ${mono.variable}`}>
-        <AuthProvider>
-          <PlayerProvider>
-            {children}
-            <PlayerBar />
-          </PlayerProvider>
-        </AuthProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -8,6 +8,7 @@ import AuthLayout from "@/components/auth-layout";
 import { Button, Field } from "@/components/ui";
 import { IconAlert, IconArrowRight, IconCheck } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
+import { ROLES, getRoleConfig } from "@/lib/roles";
 
 const STEPS = [
   { key: "org", title: "Tạo tổ chức", desc: "Đặt tên công ty và miền email để xác định thành viên." },
@@ -26,6 +27,7 @@ function RegistrationForm() {
     email: "",
     orgName: "",
     password: "",
+    role: "client",
   });
   const [errors, setErrors] = useState({});
   const [topError, setTopError] = useState(null);
@@ -53,8 +55,9 @@ function RegistrationForm() {
         displayName: form.displayName.trim(),
         email: form.email.trim(),
         organization: { name: form.orgName.trim(), plan },
+        role: form.role,
       });
-      router.push(user.role === "admin" ? "/admin" : "/app");
+      router.push(getRoleConfig(user.role).home);
     } catch (err) {
       setTopError(err.message || "Không thể tạo tài khoản. Vui lòng thử lại.");
       setSubmitting(false);
@@ -124,6 +127,18 @@ function RegistrationForm() {
             placeholder="••••••••"
             aria-invalid={errors.password ? "true" : undefined}
           />
+        </Field>
+
+        <Field label="Loại tài khoản" htmlFor="reg-role">
+          <select id="reg-role" value={form.role} onChange={set("role")} className="select">
+            {Object.entries(ROLES)
+              .filter(([role]) => role !== "admin")
+              .map(([role, config]) => (
+                <option key={role} value={role}>
+                  {config.label} — {config.description}
+                </option>
+              ))}
+          </select>
         </Field>
 
         <Button type="submit" size="lg" className="w-full" disabled={submitting}>

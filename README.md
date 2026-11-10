@@ -2,6 +2,12 @@
 
 Monorepo gồm Next.js frontend, Express backend và PostgreSQL database.
 
+## Vai trò người dùng
+
+- `admin`: nhân sự công ty quản lý nghệ sĩ, nội dung và giao dịch bản quyền.
+- `artist`: đăng tải nhạc và cung cấp quyền sử dụng bản quyền.
+- `client`: thuê bản quyền và phát các bản nhạc đã được cấp phép.
+
 ## Yêu cầu
 
 - Docker Desktop
@@ -11,22 +17,27 @@ Monorepo gồm Next.js frontend, Express backend và PostgreSQL database.
 ## Chạy toàn bộ hệ thống
 
 ```bash
-docker compose up --build
+DB_PORT=5434 \
+BACKEND_PORT=8081 \
+FRONTEND_PORT=3001 \
+API_URL=http://localhost:8081 \
+CORS_ORIGIN=http://localhost:3001 \
+docker compose up --build -d
 ```
 
 Truy cập:
 
-- Web: http://localhost:3000
-- API: http://localhost:8080
-- Database: `localhost:5432` — user `admin`, password `password123`, database `music_b2b`
+- Web: http://localhost:3001
+- API: http://localhost:8081/health
+- Database: `localhost:5434` — user `admin`, password `password123`, database `music_b2b`
 
-Nếu máy đã có PostgreSQL chạy trên cổng `5432`, dùng cổng host khác cho Docker:
+Nếu các cổng này không bị chiếm, có thể dùng cấu hình mặc định:
 
 ```bash
-DB_PORT=5433 docker compose up --build
+docker compose up --build -d
 ```
 
-Khi đó kết nối database từ máy host qua `localhost:5433`. Backend vẫn kết nối
+Khi dùng cổng tuỳ chỉnh, kết nối database từ máy host qua cổng đã chọn. Backend vẫn kết nối
 database nội bộ qua tên service `db`, nên không cần đổi `DATABASE_URL`.
 
 Dừng hệ thống:
