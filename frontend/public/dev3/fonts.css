@@ -1,0 +1,42 @@
+@font-face {
+  font-family: 'Dev3 DM Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/dev3/font-0.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Dev3 DM Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/dev3/font-1.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Dev3 Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/dev3/font-2.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Dev3 Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/dev3/font-3.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Dev3 Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/dev3/font-4.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Dev3 Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/dev3/font-5.ttf) format('truetype');
+}

@@ -27,6 +27,7 @@ import { getRoleConfig } from "@/lib/roles";
 
 const CLIENT_NAV = [
   { href: "/app", label: "Tổng quan", icon: IconHome, exact: true },
+  { href: "/player", label: "Trình phát nhạc", icon: IconPlaylist },
   { href: "/app/library", label: "Thư viện", icon: IconLibrary },
   { href: "/app/playlists", label: "Playlist", icon: IconPlaylist },
   { href: "/app/billing", label: "Gói & thanh toán", icon: IconCreditCard },
