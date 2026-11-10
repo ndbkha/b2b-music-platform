@@ -23,7 +23,7 @@ import {
 import { Avatar, Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
-import { getRoleConfig } from "@/lib/roles";
+import { getRoleConfig, normalizeRole } from "@/lib/roles";
 
 const CLIENT_NAV = [
   { href: "/app", label: "Tổng quan", icon: IconHome, exact: true },
@@ -256,11 +256,12 @@ export default function AppShell({ children, variant = "b2b", requiresPlayer = f
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const userRole = normalizeRole(user?.role);
 
   const nav =
     variant === "admin"
       ? ADMIN_NAV
-      : user?.role === "artist"
+      : userRole === "artist"
         ? ARTIST_NAV
         : CLIENT_NAV;
 
@@ -270,8 +271,8 @@ export default function AppShell({ children, variant = "b2b", requiresPlayer = f
       router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
     } else if (variant === "admin") {
       // Chỉ quản trị viên hệ thống được vào khu vực admin
-      if (user.role !== "admin") router.replace("/app");
-    } else if (!["artist", "client"].includes(user.role)) {
+      if (userRole !== "admin") router.replace("/app");
+    } else if (!["artist", "client"].includes(userRole)) {
       router.replace("/login");
     }
   }, [user, loading, router, variant]);

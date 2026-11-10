@@ -52,10 +52,11 @@ function RegistrationForm() {
     setSubmitting(true);
     try {
       const user = await register({
-        displayName: form.displayName.trim(),
+        full_name: form.displayName.trim(),
         email: form.email.trim(),
-        organization: { name: form.orgName.trim(), plan },
-        role: form.role,
+        password: form.password,
+        business_name: form.orgName.trim(),
+        role: form.role === "artist" ? "ARTIST" : "BUSINESS",
       });
       router.push(getRoleConfig(user.role).home);
     } catch (err) {
