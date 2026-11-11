@@ -60,7 +60,7 @@ export default function TeamPage() {
       />
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <Card>
+        <Card panel>
           <div className="border-b border-[var(--border)] px-5 py-4">
             <h2 className="text-base font-bold">Thành viên</h2>
             <p className="mt-0.5 text-sm text-[var(--fg-muted)]">
@@ -99,7 +99,7 @@ export default function TeamPage() {
           )}
         </Card>
 
-        <Card className="card-pad h-fit">
+        <Card panel className="h-fit p-5">
           <h2 className="text-base font-bold">Mời thành viên</h2>
           <p className="mt-1 text-sm text-[var(--fg-muted)]">
             Người được mời nhận email xác nhận, có hiệu lực 7 ngày.
@@ -123,7 +123,7 @@ export default function TeamPage() {
                 <option value="client">Khách hàng</option>
               </select>
             </Field>
-            <Button type="submit" variant="secondary" className="w-full">
+            <Button type="submit" pill variant="secondary" className="w-full">
               <IconPlus size={17} aria-hidden="true" />
               Gửi lời mời
             </Button>

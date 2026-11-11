@@ -91,7 +91,7 @@ export default function StorefrontCheckoutForm({ planKey }) {
 
         <form onSubmit={handleSubmit} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-5">
-            <Card className="p-5 sm:p-6">
+            <Card panel className="p-5 sm:p-6">
               <div className="mb-5 flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-base font-bold">Thông tin doanh nghiệp</h2>
@@ -101,21 +101,21 @@ export default function StorefrontCheckoutForm({ planKey }) {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Tên tổ chức / doanh nghiệp" htmlFor="organizationName" className="sm:col-span-2">
-                  <input id="organizationName" name="organizationName" className="input" placeholder="Ví dụ: Công ty Minh Anh" autoComplete="organization" required />
+                  <input id="organizationName" name="organizationName" className="input input-pill" placeholder="Ví dụ: Công ty Minh Anh" autoComplete="organization" required />
                 </Field>
                 <Field label="Mã số thuế" htmlFor="taxCode">
-                  <input id="taxCode" name="taxCode" className="input" placeholder="Mã số thuế doanh nghiệp" autoComplete="off" required />
+                  <input id="taxCode" name="taxCode" className="input input-pill" placeholder="Mã số thuế doanh nghiệp" autoComplete="off" required />
                 </Field>
                 <Field label="Số điện thoại" htmlFor="phone">
-                  <input id="phone" name="phone" type="tel" inputMode="tel" className="input" placeholder="090 123 4567" autoComplete="tel" required />
+                  <input id="phone" name="phone" type="tel" inputMode="tel" className="input input-pill" placeholder="090 123 4567" autoComplete="tel" required />
                 </Field>
                 <Field label="Email đại diện" htmlFor="email" className="sm:col-span-2">
-                  <input id="email" name="email" type="email" className="input" placeholder="ten@doanhnghiep.vn" autoComplete="email" required />
+                  <input id="email" name="email" type="email" className="input input-pill" placeholder="ten@doanhnghiep.vn" autoComplete="email" required />
                 </Field>
               </div>
             </Card>
 
-            <Card className="p-5 sm:p-6">
+            <Card panel className="p-5 sm:p-6">
               <div className="mb-5">
                 <h2 className="text-base font-bold">Phương thức thanh toán</h2>
                 <p className="mt-1 text-sm text-[var(--fg-muted)]">Giao dịch được mô phỏng, không phát sinh thanh toán thật.</p>
@@ -147,16 +147,16 @@ export default function StorefrontCheckoutForm({ planKey }) {
               ) : (
                 <div className="mt-5 grid gap-4 rounded-[var(--radius-md)] bg-[var(--surface-sunken)] p-4 sm:grid-cols-2">
                   <Field label="Tên trên thẻ" htmlFor="cardName" className="sm:col-span-2">
-                    <input id="cardName" name="cardName" className="input" placeholder="NGUYEN VAN A" autoComplete="cc-name" required />
+                    <input id="cardName" name="cardName" className="input input-pill" placeholder="NGUYEN VAN A" autoComplete="cc-name" required />
                   </Field>
                   <Field label="Số thẻ" htmlFor="cardNumber" className="sm:col-span-2">
-                    <input id="cardNumber" name="cardNumber" inputMode="numeric" autoComplete="cc-number" className="input" placeholder="0000 0000 0000 0000" required />
+                    <input id="cardNumber" name="cardNumber" inputMode="numeric" autoComplete="cc-number" className="input input-pill" placeholder="0000 0000 0000 0000" required />
                   </Field>
                   <Field label="Ngày hết hạn" htmlFor="cardExpiry">
-                    <input id="cardExpiry" name="cardExpiry" autoComplete="cc-exp" className="input" placeholder="MM/YY" required />
+                    <input id="cardExpiry" name="cardExpiry" autoComplete="cc-exp" className="input input-pill" placeholder="MM/YY" required />
                   </Field>
                   <Field label="Mã bảo mật" htmlFor="cardCvc">
-                    <input id="cardCvc" name="cardCvc" inputMode="numeric" autoComplete="cc-csc" className="input" placeholder="CVC" required />
+                    <input id="cardCvc" name="cardCvc" inputMode="numeric" autoComplete="cc-csc" className="input input-pill" placeholder="CVC" required />
                   </Field>
                   <p className="text-xs text-[var(--warning)] sm:col-span-2">Chỉ dùng dữ liệu thẻ giả lập. Không nhập thông tin thẻ thật.</p>
                 </div>
@@ -165,7 +165,7 @@ export default function StorefrontCheckoutForm({ planKey }) {
           </div>
 
           <aside className="space-y-4 lg:sticky lg:top-24">
-            <Card className="overflow-hidden">
+            <Card panel className="overflow-hidden">
               <div className="border-b border-[var(--border)] p-5">
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[color-mix(in_srgb,var(--brand-500)_16%,transparent)] text-[var(--brand-400)]"><IconShield size={20} /></span>
@@ -180,7 +180,7 @@ export default function StorefrontCheckoutForm({ planKey }) {
                   <div className="flex items-end justify-between gap-4"><span className="text-sm text-[var(--fg-muted)]">Tổng thanh toán</span><span className="text-xl font-bold tabular">{plan.priceLabel}</span></div>
                   <p className="mt-1 text-right text-xs text-[var(--fg-subtle)]">{plan.price > 0 ? "/ tháng, chưa gồm thuế" : "cho tháng đầu tiên"}</p>
                 </div>
-                <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                <Button type="submit" pill size="lg" className="w-full" disabled={submitting}>
                   {success ? <><IconCheckCircle size={18} /> Đã xác nhận</> : "Xác nhận thanh toán"}
                 </Button>
                 {success ? <p role="status" className="text-center text-sm font-semibold text-[var(--success)]">Đăng ký thành công. Đang mở workspace…</p> : null}

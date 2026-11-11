@@ -5,18 +5,19 @@ export function Button({
   as: Tag = "button",
   variant = "primary",
   size = "md",
+  pill = false,
   className = "",
   ...rest
 }) {
   const isLink = Tag === Link;
-  const classes = `btn btn-${variant} btn-${size} ${className}`;
+  const classes = `btn btn-${variant} btn-${size} ${pill ? "btn-pill" : ""} ${className}`;
   if (isLink) return <Link className={classes} {...rest} />;
   return <Tag className={classes} {...rest} />;
 }
 
 /* ── Card ────────────────────────────────────────────────────── */
-export function Card({ className = "", as: Tag = "div", ...rest }) {
-  return <Tag className={`card ${className}`} {...rest} />;
+export function Card({ className = "", as: Tag = "div", panel = false, ...rest }) {
+  return <Tag className={`${panel ? "card-panel" : "card"} ${className}`} {...rest} />;
 }
 
 export function CardHeader({ title, subtitle, action, className = "" }) {

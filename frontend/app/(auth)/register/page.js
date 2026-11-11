@@ -11,9 +11,9 @@ import { useAuth } from "@/lib/auth";
 import { ROLES, getRoleConfig } from "@/lib/roles";
 
 const STEPS = [
-  { key: "org", title: "Tạo tổ chức", desc: "Đặt tên công ty và miền email để xác định thành viên." },
-  { key: "roles", title: "Phân quyền", desc: "Gửi lời mời cho đồng nghiệp với vai trò phù hợp." },
-  { key: "upload", title: "Upload thư viện", desc: "Thêm nhạc và bật quy trình duyệt nội dung." },
+  { key: "account", title: "Tạo tài khoản", desc: "Bắt đầu với email và mật khẩu của bạn." },
+  { key: "library", title: "Khám phá thư viện", desc: "Tìm những bản nhạc phù hợp với tâm trạng." },
+  { key: "listen", title: "Bắt đầu nghe", desc: "Xây hàng đợi và lưu playlist yêu thích." },
 ];
 
 function RegistrationForm() {
@@ -39,7 +39,6 @@ function RegistrationForm() {
     const next = {};
     if (form.displayName.trim().length < 2) next.displayName = "Nhập họ tên (tối thiểu 2 ký tự).";
     if (!/^\S+@\S+\.\S+$/.test(form.email)) next.email = "Nhập email hợp lệ.";
-    if (form.orgName.trim().length < 2) next.orgName = "Nhập tên tổ chức (tối thiểu 2 ký tự).";
     if (form.password.length < 8) next.password = "Mật khẩu tối thiểu 8 ký tự.";
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -85,34 +84,34 @@ function RegistrationForm() {
             autoComplete="name"
             value={form.displayName}
             onChange={set("displayName")}
-            className="input"
+            className="input input-pill"
             placeholder="Nguyễn Văn An"
             aria-invalid={errors.displayName ? "true" : undefined}
           />
         </Field>
 
-        <Field label="Email công việc" htmlFor="reg-email" error={errors.email} hint="Tài khoản tổ chức của bạn sẽ tạo ở email này.">
+        <Field label="Email" htmlFor="reg-email" error={errors.email} hint="Dùng email bạn thường sử dụng.">
           <input
             id="reg-email"
             type="email"
             autoComplete="email"
             value={form.email}
             onChange={set("email")}
-            className="input"
+            className="input input-pill"
             placeholder="an@congty.vn"
             aria-invalid={errors.email ? "true" : undefined}
           />
         </Field>
 
-        <Field label="Tên tổ chức" htmlFor="orgName" error={errors.orgName}>
+        <Field label="Tên hiển thị" htmlFor="orgName" error={errors.orgName}>
           <input
             id="orgName"
             type="text"
             autoComplete="organization"
             value={form.orgName}
             onChange={set("orgName")}
-            className="input"
-            placeholder="Công ty ABC"
+            className="input input-pill"
+            placeholder="Tên của bạn"
             aria-invalid={errors.orgName ? "true" : undefined}
           />
         </Field>
@@ -124,7 +123,7 @@ function RegistrationForm() {
             autoComplete="new-password"
             value={form.password}
             onChange={set("password")}
-            className="input"
+            className="input input-pill"
             placeholder="••••••••"
             aria-invalid={errors.password ? "true" : undefined}
           />
@@ -142,8 +141,8 @@ function RegistrationForm() {
           </select>
         </Field>
 
-        <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-          {submitting ? "Đang tạo tổ chức…" : "Tạo tổ chức"}
+        <Button type="submit" pill size="lg" className="w-full" disabled={submitting}>
+          {submitting ? "Đang tạo tài khoản…" : "Tạo tài khoản"}
           {!submitting ? <IconArrowRight size={18} aria-hidden="true" /> : null}
         </Button>
 
@@ -159,8 +158,8 @@ function RegistrationForm() {
 export default function RegisterPage() {
   return (
     <AuthLayout
-      title="Tạo tổ chức"
-      subtitle="Miễn phí cho 5 thành viên. Tạo xong trong 2 phút."
+      title="Tạo tài khoản"
+      subtitle="Miễn phí. Bắt đầu nghe trong vài giây."
       aside={
         <>
           <h2 className="text-3xl leading-tight tracking-tight">Ba bước là dùng được.</h2>

@@ -63,7 +63,7 @@ export default function AdminSettingsPage() {
         subtitle="Các quy tắc mặc định áp dụng cho toàn bộ tổ chức trên nền tảng."
       />
 
-      <Card>
+      <Card panel>
         <ul className="divide-y divide-[var(--border)]">
           {SETTINGS.map((s) => (
             <li

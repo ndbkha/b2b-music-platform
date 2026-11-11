@@ -2,16 +2,15 @@ import "./globals.css";
 
 export const metadata = {
   title: {
-    default: "B2B Music Platform — Nền tảng quản lý nhạc cho doanh nghiệp",
-    template: "%s · B2B Music Platform",
+    default: "Soundroom — Music player",
+    template: "%s · Soundroom",
   },
-  description:
-    "Nền tảng quản lý thư viện nhạc cho doanh nghiệp: duyệt nội dung, playlist nội bộ, báo cáo sử dụng và quản lý gói dịch vụ.",
+  description: "A focused music player for your personal catalogue.",
 };
 
 export const viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0b0d14" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
     { media: "(prefers-color-scheme: light)", color: "#f7f8fa" },
   ],
 };

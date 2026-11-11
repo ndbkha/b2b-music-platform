@@ -1,675 +1,283 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatTime, usePlayer } from "@/lib/player";
-import Icon from "./design-icon";
+import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
+import {
+  IconPause,
+  IconPlay,
+  IconSearch,
+  IconSkipBack,
+  IconSkipForward,
+  IconShuffle,
+  IconVolume,
+  IconVolumeMute,
+  IconWave,
+} from "@/components/icons";
 
-const protectedMessage = "Nội dung này được bảo vệ";
-export default function PlayerScreen() {
-  const player = usePlayer(),
-    { user, loading: authLoading } = useAuth();
-  const [catalogue, setCatalogue] = useState([]),
-    [loading, setLoading] = useState(false),
-    [catalogueError, setCatalogueError] = useState("");
-  const [query, setQuery] = useState(""),
-    [showAll, setShowAll] = useState(false),
-    [notice, setNotice] = useState("");
-  const [favorites, setFavorites] = useState([]);
-  const searchRef = useRef(null),
-    queueRef = useRef(null),
-    noticeTimer = useRef(null),
-    requestId = useRef(0);
-  const load = useCallback(async () => {
-    const request = ++requestId.current;
-    if (!user) {
-      setCatalogue([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setCatalogueError("");
-    try {
-      const response = await api.get("/api/tracks");
-      if (!Array.isArray(response))
-        throw new Error("Máy chủ trả về danh sách bài hát không hợp lệ.");
-      if (request === requestId.current)
-        setCatalogue(
-          response.filter(
-            (t) => !t.status || ["approved", "published"].includes(t.status),
-          ),
-        );
-    } catch (error) {
-      if (request === requestId.current) {
-        setCatalogue([]);
-        setCatalogueError(error.message);
-      }
-    } finally {
-      if (request === requestId.current) setLoading(false);
-    }
-  }, [user?.id]);
-  useEffect(() => {
-    void load();
-    return () => {
-      requestId.current++;
-    };
-  }, [load]);
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(`b2b_player_favorites:${user?.id || "guest"}`) ||
-          "[]",
-      );
-      setFavorites(Array.isArray(saved) ? saved : []);
-    } catch {
-      setFavorites([]);
-    }
-  }, [user?.id]);
-  useEffect(() => {
-    const shortcut = (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        searchRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", shortcut);
-    return () => {
-      window.removeEventListener("keydown", shortcut);
-      clearTimeout(noticeTimer.current);
-    };
-  }, []);
-  function toast(message) {
-    setNotice(message);
-    clearTimeout(noticeTimer.current);
-    noticeTimer.current = setTimeout(() => setNotice(""), 2600);
-  }
-  const queue = player.queue.length ? player.queue : catalogue;
-  const filtered = queue.filter((t) =>
-    `${t.title} ${t.artist}`
-      .toLocaleLowerCase("vi")
-      .includes(query.toLocaleLowerCase("vi")),
-  );
-  const visible = showAll || query ? filtered : filtered.slice(0, 3);
-  const selected = player.track || catalogue[0];
-  const selectedId = String(selected?.id || "");
-  const title = selected?.title || "Mộc Coffee",
-    artist = selected?.artist || "Thảo Điền";
-  const liked = favorites.includes(selectedId),
-    tracked = player.tracking === "recorded";
-  const duration = player.track
-    ? player.duration
-    : Number(selected?.duration_seconds) || 0;
-  const progress = player.track
-    ? Math.min(player.currentTime, duration || 0)
-    : 0;
-  const listened = Math.floor(player.listenedSeconds);
-  const streamState = player.error
-    ? "error"
-    : player.loading && !player.streamReady
-      ? "authorizing"
-      : player.streamReady
-        ? "ready"
-        : "idle";
-  const initials = (user?.display_name || "Khách")
-    .split(" ")
-    .filter(Boolean)
-    .slice(-2)
-    .map((s) => s[0])
-    .join("")
-    .toUpperCase();
-  function togglePlayback() {
-    if (!user) {
-      toast("Vui lòng đăng nhập để phát nhạc.");
-      return;
-    }
-    if (!selected) return;
-    if (!player.track) void player.playTrack(selected, catalogue);
-    else void player.toggle();
-  }
-  function toggleFavorite() {
-    if (!selectedId || !user) return;
-    const next = liked
-      ? favorites.filter((value) => value !== selectedId)
-      : [...favorites, selectedId];
-    try {
-      localStorage.setItem(
-        `b2b_player_favorites:${user.id}`,
-        JSON.stringify(next),
-      );
-      setFavorites(next);
-    } catch {
-      toast("Trình duyệt chưa cho phép lưu bài yêu thích.");
-    }
-  }
+const FALLBACK_COVER = "/dev3/cafe-cover.jpg";
+
+function TrackCover({ track, size = "md" }) {
   return (
-    <div className="dev3-player">
-      <div
-        className="app-shell"
-        onContextMenu={(event) => {
-          event.preventDefault();
-          toast(protectedMessage);
-        }}
-      >
-        <aside className="sidebar" aria-label="Điều hướng trình phát">
-          <div className="brand">
-            <span className="brand-mark">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            <b>âm</b>
-            <small>for business</small>
-          </div>
-          <Link className="workspace" href="/app">
-            <span className="avatar">
-              {(user?.organization_name || "Mộc Coffee")
-                .split(" ")
-                .slice(0, 2)
-                .map((s) => s[0])
-                .join("")
-                .toUpperCase()}
-            </span>
-            <span>
-              <b>{user?.organization_name || "Không gian của bạn"}</b>
-              <small>
-                {user ? "Không gian doanh nghiệp" : "Chưa đăng nhập"}
-              </small>
-            </span>
-            <Icon name="chevron" size={14} />
-          </Link>
-          <p className="nav-label">Không gian</p>
-          <nav>
-            <Link href="/app" className="nav-item" aria-label="Tổng quan">
-              <Icon name="home" />
-              Tổng quan
-            </Link>
-            <Link
-              href="/player"
-              className="nav-item active"
-              aria-current="page"
-              aria-label="Trình phát nhạc"
-            >
-              <Icon name="album" />
-              Trình phát nhạc
-            </Link>
-            <Link
-              href="/app/library"
-              className="nav-item"
-              aria-label="Thư viện"
-            >
-              <Icon name="library" />
-              Thư viện
-            </Link>
-            <Link
-              href="/app/playlists"
-              className="nav-item"
-              aria-label="Phân tích"
-            >
-              <Icon name="analytics" />
-              Phân tích
-            </Link>
-          </nav>
-          <p className="nav-label">Quản lý</p>
-          <nav>
-            <Link href="/workspace/certificates" className="nav-item">
-              <Icon name="shield" />
-              Bản quyền
-            </Link>
-            <Link href="/app/settings" className="nav-item">
-              <Icon name="settings" />
-              Cài đặt
-            </Link>
-          </nav>
-          <div className="sidebar-spacer" />
-          <div
-            className={`license-card ${player.streamReady ? "" : "pending"}`}
-          >
-            <Icon name="verified" size={19} />
-            <p>
-              <b>
-                {player.streamReady
-                  ? "Phiên phát được xác thực"
-                  : "Quyền phát nhạc"}
-              </b>
-              <span>
-                {player.streamReady
-                  ? "Được máy chủ chấp nhận"
-                  : "Được xác minh khi phát"}
-              </span>
-            </p>
-          </div>
-          <div className="user-row">
-            <span className="avatar photo">{initials}</span>
-            <span>
-              <b>{user?.display_name || "Khách truy cập"}</b>
-              <small>
-                {user ? (
-                  "Tài khoản doanh nghiệp"
-                ) : (
-                  <Link href="/login">Đăng nhập để nghe nhạc</Link>
-                )}
-              </small>
-            </span>
-            <Link href="/app/settings" aria-label="Tài khoản">
-              <Icon name="dots" />
-            </Link>
-          </div>
-        </aside>
-        <main>
-          <header>
-            <div className="crumbs">
-              <span>Không gian</span>
-              <Icon name="chevron" size={13} />
-              <b>Trình phát nhạc</b>
-            </div>
-            <div className="header-actions">
-              <label className="search">
-                <Icon name="search" size={17} />
+    <div
+      className={`shrink-0 overflow-hidden rounded-[var(--radius-md)] bg-[var(--surface-hover)] ${
+        size === "lg" ? "aspect-square w-full" : size === "sm" ? "h-11 w-11" : "h-14 w-14"
+      }`}
+    >
+      <img
+        src={track?.thumbnail_url || FALLBACK_COVER}
+        alt=""
+        className="h-full w-full object-cover"
+        draggable="false"
+      />
+    </div>
+  );
+}
+
+function PlaybackButton({ track, tracks, player, size = "md" }) {
+  const isCurrent = player.track?.id === track?.id;
+  const isPlaying = isCurrent && player.isPlaying;
+  const trackLabel = track?.title || "bài hát";
+
+  function onClick() {
+    if (!track) return;
+    if (isCurrent) {
+      void player.toggle();
+    } else {
+      void player.playTrack(track, tracks);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!track || player.loading}
+      aria-label={isPlaying ? `Tạm dừng ${trackLabel}` : `Phát ${trackLabel}`}
+      className={`flex items-center justify-center rounded-full bg-[var(--brand-500)] text-black transition-transform hover:scale-105 disabled:cursor-wait disabled:opacity-60 ${
+        size === "lg" ? "h-14 w-14" : "h-9 w-9"
+      }`}
+    >
+      {isPlaying ? <IconPause size={size === "lg" ? 23 : 15} /> : <IconPlay size={size === "lg" ? 23 : 15} />}
+    </button>
+  );
+}
+
+export default function PlayerScreen() {
+  const { user } = useAuth();
+  const player = usePlayer();
+  const [tracks, setTracks] = useState([]);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadTracks = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await api.get("/api/tracks");
+      if (!Array.isArray(result)) throw new Error("Danh sách bài hát không hợp lệ.");
+      setTracks(result.filter((track) => !track.status || ["published", "approved"].includes(track.status)));
+    } catch (requestError) {
+      setTracks([]);
+      setError(requestError.message || "Không thể tải thư viện nhạc.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) void loadTracks();
+  }, [loadTracks, user]);
+
+  const filteredTracks = useMemo(() => {
+    const value = query.trim().toLocaleLowerCase("vi");
+    if (!value) return tracks;
+    return tracks.filter((track) =>
+      `${track.title} ${track.artist}`.toLocaleLowerCase("vi").includes(value),
+    );
+  }, [query, tracks]);
+
+  const selected = player.track || filteredTracks[0] || tracks[0];
+  const progress = player.duration
+    ? Math.min(100, (player.currentTime / player.duration) * 100)
+    : 0;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Player"
+        subtitle="Tìm một bài hát, chọn Play và xây hàng đợi nghe của bạn."
+        action={
+          <label className="relative block w-full sm:w-72">
+            <span className="sr-only">Tìm kiếm bài hát</span>
+            <IconSearch
+              size={16}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-subtle)]"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Tìm bài hát hoặc nghệ sĩ"
+              className="input pl-9"
+            />
+          </label>
+        }
+      />
+
+      <section className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
+        <Card className="overflow-hidden">
+          <div className="grid gap-6 p-5 sm:grid-cols-[minmax(220px,0.85fr)_1fr] sm:p-7">
+            <TrackCover track={selected} size="lg" />
+            <div className="flex min-w-0 flex-col justify-end">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--brand-400)]">
+                {player.isPlaying ? "Đang phát" : "Sẵn sàng phát"}
+              </p>
+              <h2 className="mt-3 truncate text-3xl font-bold tracking-tight">
+                {selected?.title || "Chọn một bài hát"}
+              </h2>
+              <p className="mt-1 truncate text-sm text-[var(--fg-muted)]">
+                {selected?.artist || "Thư viện của bạn"}
+              </p>
+              <div className="mt-8">
                 <input
-                  ref={searchRef}
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Tìm kiếm bài hát"
-                  aria-label="Tìm kiếm bài hát"
+                  type="range"
+                  min="0"
+                  max={player.duration || 1}
+                  step="0.1"
+                  value={Math.min(player.currentTime, player.duration || 1)}
+                  disabled={!player.duration}
+                  onChange={(event) => player.seek(Number(event.target.value))}
+                  aria-label="Tiến trình bài hát"
+                  className="h-1 w-full cursor-pointer appearance-none rounded-full accent-[var(--brand-500)]"
+                  style={{
+                    background: `linear-gradient(to right, var(--brand-500) ${progress}%, var(--surface-hover) ${progress}%)`,
+                  }}
                 />
-                <kbd>⌘ K</kbd>
-              </label>
-              <Link
-                className="icon-button"
-                href="/app/settings"
-                aria-label="Cài đặt"
-              >
-                <Icon name="settings" />
-              </Link>
-            </div>
-          </header>
-          <div className="content">
-            <div className="page-title">
-              <div>
-                <p className="eyebrow">
-                  LIVE AT{" "}
-                  {user?.organization_name?.toUpperCase() ||
-                    "KHÔNG GIAN CỦA BẠN"}
-                </p>
-                <h1>
-                  Không gian của bạn.
-                  <br />
-                  <em>Âm nhạc của chúng tôi.</em>
-                </h1>
-                <p className="subtitle">
-                  Trải nghiệm âm nhạc tuyển chọn, phát trực tiếp và được cấp
-                  phép đầy đủ.
-                </p>
-              </div>
-              <div className={`stream-badge ${streamState}`} role="status">
-                <span />
-                <div>
-                  <small>STREAM STATUS</small>
-                  <b>
-                    {streamState === "authorizing"
-                      ? "Đang xác thực luồng phát"
-                      : streamState === "error"
-                        ? "Kết nối thất bại"
-                        : streamState === "ready"
-                          ? "Kết nối riêng tư"
-                          : "Sẵn sàng phát bảo mật"}
-                  </b>
+                <div className="mt-2 flex justify-between text-xs tabular text-[var(--fg-subtle)]">
+                  <span>{formatTime(player.currentTime)}</span>
+                  <span>{formatTime(player.duration)}</span>
                 </div>
               </div>
-            </div>
-            <section
-              className="player-card"
-              aria-label="Trình phát nhạc đầy đủ"
-            >
-              <div className="cover">
-                <img
-                  src="/dev3/cafe-cover.jpg"
-                  alt="Không gian quán cà phê ấm áp về đêm"
-                  draggable="false"
-                />
-                <div className="cover-overlay" />
-                <span className="cover-label">CAFÉ SELECTS · 04</span>
-                <div
-                  className={`equalizer ${player.isPlaying ? "playing" : ""}`}
-                  aria-hidden="true"
+              <div className="mt-5 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => player.setShuffle(!player.shuffle)}
+                  aria-label="Phát ngẫu nhiên"
+                  aria-pressed={player.shuffle}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full ${
+                    player.shuffle ? "text-[var(--brand-400)]" : "text-[var(--fg-subtle)]"
+                  } hover:bg-[var(--surface-hover)]`}
                 >
-                  {Array.from({ length: 18 }, (_, index) => (
-                    <i
-                      key={index}
-                      style={{ "--bar": `${22 + ((index * 29) % 64)}%` }}
-                    />
-                  ))}
-                </div>
-              </div>
-              <div className="player-panel">
-                <div className="track-meta">
-                  <div>
-                    <span className="live-dot" />
-                    <small>
-                      {player.loading
-                        ? "ĐANG KẾT NỐI"
-                        : player.isPlaying
-                          ? "ĐANG PHÁT"
-                          : player.track
-                            ? "TẠM DỪNG"
-                            : "SẴN SÀNG PHÁT"}
-                    </small>
-                  </div>
-                  <button
-                    className={`heart ${liked ? "liked" : ""}`}
-                    onClick={toggleFavorite}
-                    disabled={!selected || !user}
-                    aria-label="Yêu thích"
-                    aria-pressed={liked}
-                  >
-                    <Icon name="heart" fill={liked ? "currentColor" : "none"} />
-                  </button>
-                </div>
-                <h2>{title}</h2>
-                <p className="artist">
-                  {artist}
-                  <span>·</span>
-                  {selected?.album || "Quiet Spaces, Vol. 2"}
-                </p>
-                <p className="description">
-                  {selected?.description ||
-                    "Những lớp âm thanh nhẹ nhàng dành cho buổi chiều chậm rãi và những cuộc trò chuyện dài."}
-                </p>
-                <div className="timeline">
+                  <IconShuffle size={17} />
+                </button>
+                <button
+                  type="button"
+                  onClick={player.prev}
+                  disabled={!player.track}
+                  aria-label="Bài trước"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--fg-muted)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
+                >
+                  <IconSkipBack size={18} />
+                </button>
+                <PlaybackButton track={selected} tracks={tracks} player={player} size="lg" />
+                <button
+                  type="button"
+                  onClick={player.next}
+                  disabled={!player.track}
+                  aria-label="Bài tiếp theo"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--fg-muted)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
+                >
+                  <IconSkipForward size={18} />
+                </button>
+                <div className="ml-auto hidden items-center gap-2 sm:flex">
+                  {player.muted ? <IconVolumeMute size={16} /> : <IconVolume size={16} />}
                   <input
-                    aria-label="Tiến trình bài hát"
                     type="range"
                     min="0"
-                    max={duration || 1}
-                    step="0.1"
-                    value={progress}
-                    onChange={(event) =>
-                      player.seek(Number(event.target.value))
-                    }
-                    disabled={!player.streamReady || !duration}
-                    style={{
-                      "--value": `${duration ? (progress / duration) * 100 : 0}%`,
+                    max="1"
+                    step="0.01"
+                    value={player.muted ? 0 : player.volume}
+                    onChange={(event) => {
+                      player.setVolume(Number(event.target.value));
+                      player.setMuted(false);
                     }}
+                    aria-label="Âm lượng"
+                    className="w-20 accent-[var(--brand-500)]"
                   />
-                  <div>
-                    <span>{formatTime(progress)}</span>
-                    <span>-{formatTime(Math.max(0, duration - progress))}</span>
-                  </div>
                 </div>
-                <div className="controls">
-                  <button
-                    aria-label="Phát ngẫu nhiên"
-                    aria-pressed={player.shuffle}
-                    onClick={() => player.setShuffle(!player.shuffle)}
-                    disabled={!catalogue.length}
-                  >
-                    <Icon name="shuffle" size={17} />
-                  </button>
-                  <button
-                    aria-label="Bài trước"
-                    onClick={player.prev}
-                    disabled={
-                      !player.track ||
-                      (!player.shuffle && player.queueIndex <= 0)
-                    }
-                  >
-                    <Icon name="previous" size={20} />
-                  </button>
-                  <button
-                    className="play"
-                    onClick={togglePlayback}
-                    disabled={
-                      authLoading ||
-                      loading ||
-                      !selected ||
-                      (player.loading && !player.streamReady)
-                    }
-                    aria-label={player.isPlaying ? "Tạm dừng" : "Phát"}
-                  >
-                    <Icon
-                      name={player.isPlaying ? "pause" : "play"}
-                      size={24}
-                      fill={player.isPlaying ? "none" : "currentColor"}
-                    />
-                  </button>
-                  <button
-                    aria-label="Bài tiếp theo"
-                    onClick={player.next}
-                    disabled={
-                      !player.track ||
-                      (!player.shuffle &&
-                        player.queueIndex >= player.queue.length - 1)
-                    }
-                  >
-                    <Icon name="next" size={20} />
-                  </button>
-                  <div className="volume">
-                    <button
-                      aria-label={
-                        player.muted ? "Bật âm lượng" : "Tắt âm lượng"
-                      }
-                      onClick={() => player.setMuted(!player.muted)}
-                      aria-pressed={player.muted}
-                    >
-                      <Icon name="volume" size={17} />
-                    </button>
-                    <input
-                      aria-label="Âm lượng"
-                      type="range"
-                      min="0"
-                      max="100"
-                      value={player.muted ? 0 : Math.round(player.volume * 100)}
-                      onChange={(event) => {
-                        player.setMuted(false);
-                        player.setVolume(Number(event.target.value) / 100);
-                      }}
-                      style={{
-                        "--value": `${player.muted ? 0 : player.volume * 100}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-                <div className="security-note">
-                  <Icon name="lock" size={14} />
-                  <span>
-                    {player.streamReady
-                      ? "Phiên được xác thực · Phát qua luồng bảo vệ · Không lộ file gốc"
-                      : "Xác thực quyền phát qua máy chủ · Không lộ file gốc"}
-                  </span>
-                  <button
-                    onClick={() =>
-                      toast(
-                        "Nhạc phát qua API bảo vệ. Chặn chuột phải chỉ hạn chế tải thông thường.",
-                      )
-                    }
-                    title="Nguồn nhạc được phân phối qua endpoint proxy cùng tên miền."
-                    aria-label="Thông tin bảo vệ luồng nhạc"
-                  >
-                    i
-                  </button>
-                </div>
-                {player.error && (
-                  <p className="player-error" role="alert">
-                    {player.error}
-                  </p>
-                )}
               </div>
-            </section>
-            <div className="lower-grid">
-              <section
-                className="queue card"
-                ref={queueRef}
-                aria-label="Hàng đợi phát"
-              >
-                <div className="section-head">
-                  <div>
-                    <p className="eyebrow">TIẾP THEO</p>
-                    <h3>Hàng đợi phát</h3>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setShowAll(!showAll);
-                      queueRef.current?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "nearest",
-                      });
-                    }}
-                  >
-                    {showAll ? "Thu gọn" : "Xem tất cả"}
-                    <Icon name="chevron" size={14} />
-                  </button>
-                </div>
-                <div className="track-list">
-                  {visible.map((item, index) => {
-                    const active = String(selected?.id) === String(item.id);
-                    return (
-                      <div
-                        className={`track-row ${active ? "active" : ""}`}
-                        key={item.id}
-                      >
-                        <span className="track-number">
-                          {active ? (
-                            <Icon name="speaker" size={15} />
-                          ) : (
-                            String(index + 1).padStart(2, "0")
-                          )}
-                        </span>
-                        <span
-                          className="mini-cover"
-                          style={{
-                            backgroundPosition: `${index * 45}% center`,
-                          }}
-                          aria-hidden="true"
-                        />
-                        <span className="track-name">
-                          <button
-                            onClick={() => void player.playTrack(item, queue)}
-                            aria-label={`Phát ${item.title}`}
-                          >
-                            <b>{item.title}</b>
-                            <small>{item.artist}</small>
-                          </button>
-                        </span>
-                        <span className="genre">
-                          {item.genre || "Ambient jazz"}
-                        </span>
-                        <span className="track-time">
-                          {formatTime(item.duration_seconds)}
-                        </span>
-                        <button
-                          aria-label={`Thêm ${item.title} vào hàng đợi`}
-                          onClick={() => {
-                            const added = player.enqueue(item);
-                            toast(
-                              added
-                                ? "Đã thêm bài hát vào hàng đợi."
-                                : "Bài hát đã có trong hàng đợi.",
-                            );
-                          }}
-                        >
-                          <Icon name={active ? "dots" : "plus"} size={16} />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-                {!visible.length && (
-                  <div className="queue-message" role="status">
-                    {authLoading || loading ? (
-                      "Đang tải thư viện…"
-                    ) : !user ? (
-                      <>
-                        <Link href="/login">Đăng nhập</Link> để tải thư viện và
-                        phát nhạc.
-                      </>
-                    ) : catalogueError ? (
-                      <>
-                        {catalogueError} <button onClick={load}>Thử lại</button>
-                      </>
-                    ) : query ? (
-                      "Không có bài hát phù hợp."
-                    ) : (
-                      "Chưa có bài hát được phê duyệt trong thư viện."
-                    )}
-                  </div>
-                )}
-              </section>
-              <aside
-                className="tracking-card card"
-                aria-label="Theo dõi lượt nghe"
-              >
-                <div className="tracking-top">
-                  <div className="tracking-icon">
-                    <Icon name={tracked ? "verified" : "analytics"} size={21} />
-                  </div>
-                  <span className={tracked ? "complete" : ""}>
-                    {player.tracking === "pending"
-                      ? "ĐANG GỬI DỮ LIỆU"
-                      : player.tracking === "retry"
-                        ? "GỬI LẠI SAU"
-                        : tracked
-                          ? "ĐÃ GHI NHẬN"
-                          : "TRACKING ACTIVE"}
-                  </span>
-                </div>
-                <h3>
-                  {tracked ? "Lượt nghe hợp lệ" : "Đang xác minh lượt nghe"}
-                </h3>
-                <p role="status">
-                  {tracked
-                    ? "Dữ liệu đã được gửi đến hệ thống thống kê."
-                    : player.tracking === "retry"
-                      ? "Chưa thể đồng bộ. Lượt nghe được giữ trong phiên hiện tại."
-                      : "Lượt nghe sẽ được ghi nhận sau 30 giây phát thực tế."}
-                </p>
-                <div
-                  className="tracking-progress"
-                  role="progressbar"
-                  aria-label="Tiến độ lượt nghe"
-                  aria-valuemin={0}
-                  aria-valuemax={30}
-                  aria-valuenow={Math.min(listened, 30)}
-                >
-                  <i
-                    style={{
-                      width: `${Math.min((listened / 30) * 100, 100)}%`,
-                    }}
-                  />
-                </div>
-                <div className="tracking-stats">
-                  <span>
-                    <b>{Math.min(listened, 30)}s</b>
-                    <small>ĐÃ NGHE</small>
-                  </span>
-                  <span>
-                    <b>30s</b>
-                    <small>NGƯỠNG</small>
-                  </span>
-                  <span>
-                    <b>{tracked ? "01" : "—"}</b>
-                    <small>LƯỢT NGHE</small>
-                  </span>
-                </div>
-              </aside>
+              {player.error ? <p className="mt-4 text-xs text-[var(--danger)]">{player.error}</p> : null}
             </div>
           </div>
-          <footer>
-            <span>© {new Date().getFullYear()} âm for business</span>
-            <span>Âm nhạc được cấp phép · Stream bảo mật</span>
-            <span>Web Player</span>
-          </footer>
-        </main>
-        {notice && (
-          <div className="toast" role="status">
-            <Icon name="lock" size={16} />
-            {notice}
+        </Card>
+
+        <Card>
+          <div className="border-b border-[var(--border)] px-5 py-4">
+            <h2 className="font-bold">Đang chờ phát</h2>
+            <p className="mt-1 text-sm text-[var(--fg-muted)]">
+              {player.queue.length || filteredTracks.length} bài trong hàng đợi
+            </p>
           </div>
-        )}
-      </div>
+          <div className="max-h-[390px] overflow-y-auto p-2">
+            {(player.queue.length ? player.queue : filteredTracks).slice(0, 8).map((track) => {
+              const current = player.track?.id === track.id;
+              return (
+                <button
+                  type="button"
+                  key={track.id}
+                  onClick={() => (current ? void player.toggle() : void player.playTrack(track, tracks))}
+                  className={`flex w-full items-center gap-3 rounded-[var(--radius-md)] p-2 text-left transition-colors ${
+                    current ? "bg-[color-mix(in_srgb,var(--brand-500)_12%,transparent)]" : "hover:bg-[var(--surface-hover)]"
+                  }`}
+                >
+                  <TrackCover track={track} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{track.title}</span>
+                    <span className="block truncate text-xs text-[var(--fg-subtle)]">{track.artist || "Unknown artist"}</span>
+                  </span>
+                  <span className={current ? "text-[var(--brand-400)]" : "text-[var(--fg-subtle)]"}>
+                    {current && player.isPlaying ? <IconPause size={15} /> : <IconPlay size={15} />}
+                  </span>
+                </button>
+              );
+            })}
+            {!loading && !filteredTracks.length ? (
+              <EmptyState
+                icon={IconWave}
+                title="Chưa có bài hát"
+                description={error || "Thư viện hiện chưa có bài hát để phát."}
+              />
+            ) : null}
+            {loading ? <div className="skeleton m-2 h-16" /> : null}
+          </div>
+        </Card>
+      </section>
+
+      <Card>
+        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
+          <div>
+            <h2 className="font-bold">Thư viện đề xuất</h2>
+            <p className="mt-1 text-sm text-[var(--fg-muted)]">Chọn bài hát để bắt đầu nghe.</p>
+          </div>
+          <Button variant="ghost" size="sm" onClick={loadTracks}>Làm mới</Button>
+        </div>
+        <div className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredTracks.slice(0, 6).map((track) => (
+            <div key={track.id} className="flex items-center gap-3 rounded-[var(--radius-md)] p-2 hover:bg-[var(--surface-hover)]">
+              <TrackCover track={track} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{track.title}</p>
+                <p className="truncate text-xs text-[var(--fg-subtle)]">{track.artist || "Unknown artist"}</p>
+              </div>
+              <PlaybackButton track={track} tracks={tracks} player={player} />
+            </div>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }

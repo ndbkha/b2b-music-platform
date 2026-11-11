@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
               Kiểm tra hộp thư <span className="font-semibold text-[var(--fg)]">{email}</span> để tiếp tục.
             </p>
           </div>
-          <Button variant="secondary" onClick={() => setSent(false)}>
+          <Button pill variant="secondary" onClick={() => setSent(false)}>
             Gửi lại email
           </Button>
         </div>
@@ -64,11 +64,11 @@ export default function ForgotPasswordPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="input"
+              className="input input-pill"
               placeholder="ten@congty.vn"
             />
           </Field>
-          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+          <Button type="submit" pill size="lg" className="w-full" disabled={submitting}>
             {submitting ? "Đang gửi…" : "Gửi liên kết đặt lại"}
             {!submitting ? <IconArrowRight size={18} aria-hidden="true" /> : null}
           </Button>

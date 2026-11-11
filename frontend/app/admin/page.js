@@ -27,7 +27,7 @@ function Kpi({ icon: Icon, label, value, sub, href }) {
       {inner}
     </Link>
   ) : (
-    <Card className="card-pad">{inner}</Card>
+    <Card panel className="p-5">{inner}</Card>
   );
 }
 
@@ -93,7 +93,7 @@ export default function AdminOverviewPage() {
       </div>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <Card>
+        <Card panel>
           <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
             <h2 className="text-base font-bold">Hàng đợi duyệt</h2>
             <Button as={Link} href="/admin/review" variant="ghost" size="sm">
@@ -127,7 +127,7 @@ export default function AdminOverviewPage() {
           )}
         </Card>
 
-        <Card>
+        <Card panel>
           <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
             <h2 className="text-base font-bold">Tổ chức mới đăng ký</h2>
             <Button as={Link} href="/admin/users" variant="ghost" size="sm">

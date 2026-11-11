@@ -4,7 +4,8 @@ module.exports = {
   safelist: [
     // Ghép động trong components/ui.js — compiler không tự nhìn thấy
     "btn-primary", "btn-secondary", "btn-accent", "btn-ghost", "btn-danger",
-    "btn-sm", "btn-md", "btn-lg", "btn-icon",
+    "btn-sm", "btn-md", "btn-lg", "btn-icon", "btn-pill",
+    "card-panel", "card-album",
     "badge-neutral", "badge-success", "badge-warning", "badge-danger", "badge-info", "badge-brand",
   ],
   darkMode: ["class", '[data-theme="dark"]'],
@@ -30,6 +31,8 @@ module.exports = {
         surface: "var(--surface)",
         "surface-hover": "var(--surface-hover)",
         "surface-sunken": "var(--surface-sunken)",
+        card: "var(--card)",
+        "card-hover": "var(--card-hover)",
         border: "var(--border)",
         fg: "var(--fg)",
         "fg-muted": "var(--fg-muted)",
@@ -51,6 +54,7 @@ module.exports = {
         md: "var(--radius-md)",
         lg: "var(--radius-lg)",
         xl: "var(--radius-xl)",
+        panel: "var(--radius-panel)",
         pill: "var(--radius-pill)",
       },
       boxShadow: {

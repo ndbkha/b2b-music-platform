@@ -72,7 +72,7 @@ export default function ReviewPage() {
         </div>
       ) : null}
 
-      <Card>
+      <Card panel>
         {loading ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 4 }).map((_, i) => (

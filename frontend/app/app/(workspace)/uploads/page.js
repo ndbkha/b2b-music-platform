@@ -71,11 +71,11 @@ export default function UploadPage() {
     <>
       <PageHeader
         title="Tải lên bản nhạc"
-        subtitle="Bản ghi mới sẽ ở trạng thái “Chờ duyệt” cho tới khi quản trị viên nội dung phê duyệt."
+        subtitle="Thêm bài hát vào thư viện để phát và đưa vào hàng đợi."
       />
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <Card className="card-pad">
+        <Card panel className="p-5">
           {done ? (
             <div role="status" className="flex flex-col items-center gap-3 py-10 text-center">
               <IconCheckCircle size={44} className="text-[var(--success)]" aria-hidden="true" />
@@ -115,7 +115,7 @@ export default function UploadPage() {
                     ? `${(file.size / 1024 / 1024).toFixed(1)} MB`
                     : "MP3, WAV, M4A, OGG · tối đa 100 MB"}
                 </p>
-                <Button
+                <Button pill
                   type="button"
                   variant="secondary"
                   size="sm"
@@ -164,14 +164,14 @@ export default function UploadPage() {
                 </p>
               ) : null}
 
-              <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+              <Button type="submit" pill size="lg" className="w-full" disabled={submitting}>
                 {submitting ? "Đang tải lên…" : "Tải lên"}
               </Button>
             </form>
           )}
         </Card>
 
-        <Card className="card-pad h-fit">
+        <Card panel className="h-fit p-5">
           <h2 className="text-base font-bold">Quy trình duyệt</h2>
           <ol className="mt-4 space-y-4">
             {[

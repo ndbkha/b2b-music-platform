@@ -46,7 +46,7 @@ export default function WorkspacePage() {
         />
 
         <section aria-label="Tổng quan gói dịch vụ" className="grid gap-4 md:grid-cols-3">
-          <Card className="p-5">
+          <Card panel className="p-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm font-semibold text-[var(--fg-muted)]">Gói cước đang dùng</p>
               <IconCreditCard size={18} className="text-[var(--brand-400)]" />
@@ -54,7 +54,7 @@ export default function WorkspacePage() {
             <p className="mt-5 text-2xl font-bold">{plan.name}</p>
             <p className="mt-1 text-sm text-[var(--fg-subtle)]">{plan.priceLabel}{plan.price ? " / tháng" : " mỗi tháng"}</p>
           </Card>
-          <Card className="p-5">
+          <Card panel className="p-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm font-semibold text-[var(--fg-muted)]">Ngày hết hạn</p>
               <IconShield size={18} className="text-[var(--brand-400)]" />
@@ -62,7 +62,7 @@ export default function WorkspacePage() {
             <p className="mt-5 text-xl font-bold">{expiryLabel}</p>
             <p className="mt-1 text-sm text-[var(--fg-subtle)]">Gia hạn theo chu kỳ hàng tháng</p>
           </Card>
-          <Card className="p-5">
+          <Card panel className="p-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm font-semibold text-[var(--fg-muted)]">Thành viên</p>
               <IconUsers size={18} className="text-[var(--brand-400)]" />
@@ -73,7 +73,7 @@ export default function WorkspacePage() {
         </section>
 
         <section className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <Card className="p-5 sm:p-6">
+          <Card panel className="p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div><h2 className="text-base font-bold">Mức sử dụng dung lượng</h2><p className="mt-1 text-sm text-[var(--fg-muted)]">Tổng dung lượng nhạc trong thư viện doanh nghiệp</p></div>
               <Badge tone="brand">{storageValue} đã dùng</Badge>
@@ -87,13 +87,13 @@ export default function WorkspacePage() {
               <div className="mt-3"><UsageBar value={usedMembers} max={plan.members} label="Số thành viên đã sử dụng" /></div>
             </div>
           </Card>
-          <Card className="flex flex-col justify-between gap-6 p-5 sm:p-6">
+          <Card panel className="flex flex-col justify-between gap-6 p-5 sm:p-6">
             <div>
               <span className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[color-mix(in_srgb,var(--success)_14%,transparent)] text-[var(--success)]"><IconShield size={20} /></span>
               <h2 className="mt-4 text-base font-bold">Giấy chứng nhận bản quyền</h2>
               <p className="mt-2 text-sm leading-relaxed text-[var(--fg-muted)]">Tra cứu và tải chứng nhận quyền sử dụng nhạc đã cấp cho doanh nghiệp.</p>
             </div>
-            <Button as={Link} href="/workspace/certificates" variant="secondary" className="w-full justify-between">
+            <Button as={Link} href="/workspace/certificates" pill variant="secondary" className="w-full justify-between">
               Mở Kho Giấy Chứng Nhận <IconArrowRight size={17} />
             </Button>
           </Card>

@@ -54,16 +54,16 @@ export default function LibraryPage() {
     <>
       <PageHeader
         title="Thư viện"
-        subtitle="Toàn bộ bản ghi nhạc của tổ chức, kèm trạng thái kiểm duyệt."
+        subtitle="Tất cả bài hát trong thư viện của bạn. Chọn nút phát để nghe ngay."
         action={
-          <Button as={Link} href="/app/uploads">
+          <Button as={Link} href="/app/uploads" pill>
             <IconUpload size={17} aria-hidden="true" />
             Tải lên
           </Button>
         }
       />
 
-      <Card>
+      <Card panel>
         <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
           <Tabs items={TABS} active={tab} onChange={setTab} ariaLabel="Lọc theo trạng thái" />
           <label className="relative sm:w-72">
@@ -71,14 +71,14 @@ export default function LibraryPage() {
             <IconSearch
               size={16}
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-subtle)]"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--fg-subtle)]"
             />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm tiêu đề, nghệ sĩ…"
-              className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] pl-9 pr-3 text-sm placeholder:text-[var(--fg-subtle)] focus:border-[var(--border-focus)] focus:outline-none"
+              className="h-9 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm placeholder:text-[var(--fg-subtle)] focus:border-[var(--border-focus)] focus:outline-none"
             />
           </label>
         </div>

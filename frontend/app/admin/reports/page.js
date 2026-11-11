@@ -222,7 +222,7 @@ export default function AdminReportsPage() {
           ["Tổng thời gian phát", loading ? "—" : `${(totalSeconds / 3600).toFixed(1)} giờ`],
           ["Số ngày có dữ liệu", loading ? "—" : usage.length],
         ].map(([label, value]) => (
-          <Card key={label} className="card-pad">
+          <Card panel key={label} className="p-5">
             <p className="text-sm text-[var(--fg-muted)]">{label}</p>
             <p className="kpi-value mt-1">{value}</p>
           </Card>
@@ -230,7 +230,7 @@ export default function AdminReportsPage() {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-        <Card className="card-pad">
+        <Card panel className="p-5">
           <h2 className="text-base font-bold">Xu hướng sử dụng</h2>
           <p className="mt-0.5 mb-4 text-sm text-[var(--fg-muted)]">
             Lượt phát và tổng thời gian phát theo ngày
@@ -242,7 +242,7 @@ export default function AdminReportsPage() {
           )}
         </Card>
 
-        <Card className="card-pad">
+        <Card panel className="p-5">
           <h2 className="text-base font-bold">Bản ghi được phát nhiều nhất</h2>
           <p className="mt-0.5 mb-4 text-sm text-[var(--fg-muted)]">Top 10 theo lượt phát</p>
           {loading ? (

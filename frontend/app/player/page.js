@@ -1,6 +1,20 @@
 import PlayerScreen from "@/components/web-player/player-screen";
-import "@/components/web-player/player.css";
-export const metadata = { title: "Trình phát nhạc" };
+import { AuthProvider } from "@/lib/auth";
+import { PlayerProvider } from "@/lib/player";
+import AppShell from "@/components/app-shell";
+import PlayerBar from "@/components/player-bar";
+
+export const metadata = { title: "Player" };
+
 export default function PlayerPage() {
-  return <PlayerScreen />;
+  return (
+    <AuthProvider>
+      <PlayerProvider>
+        <AppShell requiresPlayer>
+          <PlayerScreen />
+          <PlayerBar />
+        </AppShell>
+      </PlayerProvider>
+    </AuthProvider>
+  );
 }

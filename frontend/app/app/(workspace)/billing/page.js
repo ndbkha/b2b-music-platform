@@ -92,7 +92,7 @@ export default function BillingPage() {
         <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
           <div className="space-y-5">
             {/* Gói hiện tại */}
-            <Card className="card-pad">
+            <Card panel className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[var(--fg-subtle)]">
@@ -122,14 +122,14 @@ export default function BillingPage() {
                 </p>
               ) : null}
               <div className="mt-6 flex flex-wrap gap-2">
-                <Button
+                <Button pill
                   as="a"
                   href="mailto:sales@b2bmusic.local?subject=Y%C3%AAu%20c%E1%BA%A7u%20n%C3%A2ng%20c%E1%BA%A5p%20g%C3%B3i"
                   variant="primary"
                 >
                   Nâng cấp gói
                 </Button>
-                <Button
+                <Button pill
                   as="a"
                   href="mailto:billing@b2bmusic.local?subject=Qu%E1%BA%A3n%20l%C3%BD%20ph%C6%B0%C6%A1ng%20th%E1%BB%A9c%20thanh%20to%C3%A1n"
                   variant="secondary"
@@ -147,7 +147,7 @@ export default function BillingPage() {
                 {plans.map((plan) => {
                   const current = plan.code === subscription?.plan_code;
                   return (
-                    <Card key={plan.code} className={`card-pad ${current ? "border-[color-mix(in_srgb,var(--brand-500)_60%,transparent)]" : ""}`}>
+                    <Card panel key={plan.code} className={`p-5 ${current ? "ring-1 ring-[var(--brand-500)]" : ""}`}>
                       <div className="flex items-center justify-between">
                         <h3 className="font-bold">{plan.name}</h3>
                         {current ? <Badge tone="brand">Hiện tại</Badge> : null}
@@ -172,7 +172,7 @@ export default function BillingPage() {
                           </li>
                         ))}
                       </ul>
-                      <Button
+                      <Button pill
                         variant={current ? "ghost" : "secondary"}
                         size="sm"
                         className="mt-4 w-full"
@@ -196,7 +196,7 @@ export default function BillingPage() {
 
           <div className="space-y-5">
             {/* Mức sử dụng */}
-            <Card className="card-pad">
+            <Card panel className="p-5">
               <h2 className="text-base font-bold">Mức sử dụng</h2>
               <div className="mt-5 space-y-5">
                 <div>
@@ -227,7 +227,7 @@ export default function BillingPage() {
             </Card>
 
             {/* Phương thức thanh toán */}
-            <Card className="card-pad">
+            <Card panel className="p-5">
               <h2 className="text-base font-bold">Phương thức thanh toán</h2>
               {subscription ? (
                 <div className="mt-4 flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border)] p-3">
@@ -238,7 +238,7 @@ export default function BillingPage() {
                     <p className="text-sm font-semibold">Visa kết thúc 4242</p>
                     <p className="text-xs text-[var(--fg-subtle)]">Hết hạn 09/28</p>
                   </div>
-                  <Button
+                  <Button pill
                     as="a"
                     variant="ghost"
                     size="sm"
@@ -253,7 +253,7 @@ export default function BillingPage() {
             </Card>
 
             {/* Hoá đơn gần nhất */}
-            <Card>
+            <Card panel>
               <div className="border-b border-[var(--border)] px-5 py-4">
                 <h2 className="text-base font-bold">Hoá đơn gần đây</h2>
               </div>

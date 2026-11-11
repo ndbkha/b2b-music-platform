@@ -73,7 +73,7 @@ export default function CertificatesPage() {
           action={<Badge tone="brand"><IconShield size={14} /> {STOREFRONT_CERTIFICATES.length} chứng nhận</Badge>}
         />
 
-        <Card className="overflow-hidden">
+        <Card panel className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-[var(--bg-elevated)] text-xs uppercase text-[var(--fg-subtle)]">
