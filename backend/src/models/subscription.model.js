@@ -13,6 +13,7 @@ const SubscriptionModel = {
         const result = await db.query(
             `SELECT * FROM subscriptions
        WHERE user_id = $1 AND track_id = $2 AND status = 'ACTIVE'
+         AND start_date <= CURRENT_TIMESTAMP AND end_date > CURRENT_TIMESTAMP
        ORDER BY end_date DESC LIMIT 1`,
             [userId, trackId],
         );

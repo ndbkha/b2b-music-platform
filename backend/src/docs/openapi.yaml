@@ -453,11 +453,12 @@ paths:
                 "200":
                     description: Đã xóa track khỏi Playlist
 
-    # ==================== 4. CLOUDINARY THUMBNAIL & R2 AUDIO STREAM ====================
+    # ==================== 4. LOCAL MP3 UPLOAD & LICENSED STREAM ====================
     /api/audio/upload:
         post:
-            tags: [4. Audio R2 & Cloudinary Upload]
-            summary: Nghệ sĩ tải lên file .mp3 (lưu Cloudflare R2) và ảnh bìa thumbnail
+            tags: [4. Audio Storage]
+            summary: Artist tải MP3 lên Docker Volume và tạo track chờ duyệt
+            description: Chỉ ARTIST. Tối đa 50 MiB; không nhận thumbnail trong API này.
             security: [{ bearerAuth: [] }]
             requestBody:
                 required: true
@@ -467,57 +468,45 @@ paths:
                             type: object
                             required: [audio, title, tier_id]
                             properties:
-                                audio:
-                                    {
-                                        type: string,
-                                        format: binary,
-                                        description: "File nhạc .mp3 tải lên Cloudflare R2",
-                                    }
-                                thumbnail:
-                                    {
-                                        type: string,
-                                        format: binary,
-                                        description: "File ảnh bìa (.jpg/.png/.webp) tải lên Cloudinary",
-                                    }
+                                audio: { type: string, format: binary, description: "File .mp3 (audio/mpeg)" }
                                 title: { type: string, example: "Gió Mùa Thu" }
                                 genre: { type: string, example: "Acoustic" }
                                 tier_id: { type: integer, example: 2 }
-                                discount_percent: { type: number, example: 0 }
-                                preview_start_seconds: { type: integer, example: 45 }
-                                preview_duration_seconds: { type: integer, example: 15 }
+                                discount_percent: { type: number, minimum: 0, maximum: 100, example: 0 }
+                                preview_start_seconds: { type: integer, minimum: 0, example: 30 }
+                                preview_duration_seconds: { type: integer, minimum: 10, maximum: 15, example: 15 }
             responses:
                 "201":
-                    description: Upload lên Cloudflare R2 & Cloudinary thành công, chờ Admin duyệt (PENDING)
+                    description: Track PENDING được tạo; trả id, title và status
+                "400": { description: File hoặc metadata không hợp lệ }
+                "401": { description: Thiếu hoặc sai JWT }
+                "403": { description: Không phải ARTIST }
+                "413": { description: File vượt quá 50 MiB }
 
-    /api/audio/stream-token/{trackId}:
-        post:
-            tags: [4. Audio R2 & Cloudinary Upload]
-            summary: Cấp stream_token ngắn hạn để giấu Object Key trên Cloudflare R2 và chặn tải lậu
-            parameters:
-                - in: path
-                  name: trackId
-                  required: true
-                  schema: { type: integer }
-            responses:
-                "200":
-                    description: Trả về stream_token (mode=full nếu đã mua gói ACTIVE, mode=preview 10-15s nếu chưa mua)
-
-    /api/audio/stream/{trackId}:
+    /api/tracks/{id}/stream:
         get:
-            tags: [4. Audio R2 & Cloudinary Upload]
-            summary: Đọc luồng dữ liệu từ Cloudflare R2 và stream chunk về Web Player
+            tags: [4. Audio Storage]
+            summary: Stream MP3 cho BUSINESS có bản quyền còn hiệu lực
+            description: Chỉ stream track APPROVED có subscription ACTIVE trong thời hạn; không hỗ trợ preview.
+            security: [{ bearerAuth: [] }]
             parameters:
                 - in: path
-                  name: trackId
+                  name: id
                   required: true
-                  schema: { type: integer }
-                - in: query
-                  name: st
-                  required: true
-                  schema: { type: string }
+                  schema: { type: integer, minimum: 1 }
+                - in: header
+                  name: Range
+                  required: false
+                  schema: { type: string, example: "bytes=0-65535" }
+                  description: Một byte range; trả 206 cùng Content-Range, hoặc 200 nếu không gửi Range
             responses:
-                "206":
-                    description: Partial Content (Audio Stream Chunk từ Cloudflare R2)
+                "200": { description: Luồng audio/mpeg đầy đủ, không nạp toàn file vào bộ nhớ }
+                "206": { description: Luồng audio/mpeg từng đoạn, có Content-Range }
+                "400": { description: ID bài nhạc không hợp lệ }
+                "401": { description: Thiếu hoặc sai JWT }
+                "403": { description: Sai vai trò hoặc không có bản quyền hiện hành }
+                "404": { description: Track không tồn tại, chưa duyệt hoặc thiếu file trên volume }
+                "416": { description: Range không hợp lệ; trả Content-Range dạng bytes */size }
 
     # ==================== 5. SERVER CART, CHECKOUT & SUBSCRIPTIONS ====================
     /api/cart:
