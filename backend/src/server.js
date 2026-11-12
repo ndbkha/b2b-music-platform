@@ -16,6 +16,7 @@ const audioRoutes = require("./modules/audio/audio.routes");
 const paymentRoutes = require("./modules/payment/payment.routes");
 const certificatesRoutes = require("./modules/certificates/certificates.routes");
 const adminRoutes = require("./modules/admin/admin.routes");
+const cartRoutes = require("./modules/cart/cart.routes");
 
 const port = Number(process.env.PORT || 8080);
 const app = express();
@@ -55,7 +56,7 @@ app.use("/api", audioRoutes);
 app.use("/api", paymentRoutes);
 app.use("/api/certificates", certificatesRoutes);
 app.use("/api/admin", adminRoutes);
-
+app.use("/api/cart", cartRoutes);
 app.listen(port, "0.0.0.0", () => {
     console.log(`Backend listening on http://localhost:${port}`);
     console.log(`Swagger API Docs available at http://localhost:${port}/api-docs`);
