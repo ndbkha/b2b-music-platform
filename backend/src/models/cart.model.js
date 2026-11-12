@@ -1,8 +1,8 @@
 const db = require("../config/db");
 
 const CartModel = {
-    async getCartByUserId(userId) {
-        const result = await db.query(
+    async getCartByUserId(userId, executor = db) {
+        const result = await executor.query(
             `SELECT 
           ci.id AS cart_item_id,
           ci.track_id,
@@ -23,14 +23,33 @@ const CartModel = {
             [userId],
         );
 
-        const items = result.rows;
-        const totalCartAmount = items.reduce((sum, item) => sum + Number(item.subtotal), 0);
+        const items = result.rows.map((row) => ({
+            ...row,
+            months: Number(row.months),
+            current_monthly_price: Number(row.current_monthly_price),
+            subtotal: Number(row.subtotal),
+        }));
+        const totalCartAmount = items.reduce((sum, item) => sum + item.subtotal, 0);
 
         return {
             user_id: userId,
             items,
+            total_items: items.length,
             total_cart_amount: Number(totalCartAmount.toFixed(2)),
         };
+    },
+
+    async lockCartItems(userId, executor = db) {
+        const result = await executor.query("SELECT id FROM cart_items WHERE user_id = $1 FOR UPDATE", [userId]);
+        return result.rowCount;
+    },
+
+    async findTrackForCart(trackId) {
+        const result = await db.query(
+            "SELECT id, title, status, current_monthly_price FROM tracks WHERE id = $1",
+            [trackId],
+        );
+        return result.rows[0] || null;
     },
 
     async upsertItem(userId, { trackId, months = 1 }) {
@@ -65,7 +84,8 @@ const CartModel = {
     },
 
     async clearCart(userId) {
-        await db.query("DELETE FROM cart_items WHERE user_id = $1", [userId]);
+        const result = await db.query("DELETE FROM cart_items WHERE user_id = $1 RETURNING id", [userId]);
+        return result.rowCount;
     },
 };
 

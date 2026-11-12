@@ -12,3 +12,5 @@ uploads/*
 .DS_Store
 *.log
 
+# Ignore build output of graphify
+graphify-out/*
