@@ -216,12 +216,18 @@ components:
                 total_amount: { type: number, example: 945000 }
                 valid_from: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
                 valid_until: { type: string, format: date-time, example: "2027-02-10T07:25:26.500Z" }
-                pdf_file_path: { type: string, example: "/downloads/certificates/CERT-202611-F09E26.pdf" }
+                pdf_file_path:
+                    type: string
+                    nullable: true
+                    description: >-
+                        Đường dẫn PDF giấy chứng nhận. Hiện luôn là null vì tính năng
+                        sinh PDF (mục 6) chưa được triển khai.
+                    example: null
                 issued_at: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
                 track_id: { type: integer, example: 2 }
                 track_title: { type: string, example: "Chiều Thu Hà Nội" }
                 artist_name: { type: string, example: "Hoàng Dũng Indie" }
-                thumbnail_url: { type: string, format: uri }
+                thumbnail_url: { type: string, example: "https://res.cloudinary.com/demo/image/upload/v1700000002/music-b2b/thumbnails/chieu-thu-ha-noi.jpg" }
                 duration_seconds: { type: integer, example: 240 }
                 current_status:
                     type: string

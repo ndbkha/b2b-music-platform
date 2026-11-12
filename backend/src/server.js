@@ -17,6 +17,7 @@ const paymentRoutes = require("./modules/payment/payment.routes");
 const certificatesRoutes = require("./modules/certificates/certificates.routes");
 const adminRoutes = require("./modules/admin/admin.routes");
 const cartRoutes = require("./modules/cart/cart.routes");
+const subscriptionRoutes = require("./modules/subscription/subscription.routes");
 
 const port = Number(process.env.PORT || 8080);
 const app = express();
@@ -57,6 +58,7 @@ app.use("/api/certificates", certificatesRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/subscriptions", subscriptionRoutes);
 
 app.listen(port, "0.0.0.0", () => {
     console.log(`Backend listening on http://localhost:${port}`);

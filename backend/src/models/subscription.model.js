@@ -189,10 +189,14 @@ const SubscriptionModel = {
        FROM certificates c
        JOIN tracks tr ON c.track_id = tr.id
        WHERE c.user_id = $1
-       ORDER BY c.issued_at DESC`,
+       ORDER BY c.issued_at DESC, c.id DESC`,
             [userId],
         );
-        return result.rows;
+        return result.rows.map((row) => ({
+            ...row,
+            total_months: Number(row.total_months),
+            total_amount: Number(row.total_amount),
+        }));
     },
 
     async findPaymentHistoryByUserId(userId) {
