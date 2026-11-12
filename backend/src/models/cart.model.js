@@ -1,8 +1,8 @@
 const db = require("../config/db");
 
 const CartModel = {
-    async getCartByUserId(userId) {
-        const result = await db.query(
+    async getCartByUserId(userId, executor = db) {
+        const result = await executor.query(
             `SELECT 
           ci.id AS cart_item_id,
           ci.track_id,
@@ -37,6 +37,11 @@ const CartModel = {
             total_items: items.length,
             total_cart_amount: Number(totalCartAmount.toFixed(2)),
         };
+    },
+
+    async lockCartItems(userId, executor = db) {
+        const result = await executor.query("SELECT id FROM cart_items WHERE user_id = $1 FOR UPDATE", [userId]);
+        return result.rowCount;
     },
 
     async findTrackForCart(trackId) {

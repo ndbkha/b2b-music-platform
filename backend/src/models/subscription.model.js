@@ -20,15 +20,19 @@ const SubscriptionModel = {
     },
 
     async checkoutCart(user, { paymentMethod = "MOCK_PAYMENT" } = {}) {
-        const cart = await CartModel.getCartByUserId(user.id);
-        if (!cart.items || cart.items.length === 0) {
-            throw new Error("Giỏ hàng đang trống, không thể thanh toán");
-        }
-
         const isInstantActivation = paymentMethod === "MOCK_PAYMENT";
         const businessName = user.business_name || user.full_name || user.email;
 
         return db.withTransaction(async (client) => {
+            const lockedRows = await CartModel.lockCartItems(user.id, client);
+            const cart = await CartModel.getCartByUserId(user.id, client);
+
+            if (lockedRows === 0 || cart.items.length === 0) {
+                const err = new Error("Giỏ hàng đang trống, không thể thanh toán");
+                err.statusCode = 400;
+                throw err;
+            }
+
             const createdOrders = [];
 
             for (const item of cart.items) {
@@ -136,6 +140,10 @@ const SubscriptionModel = {
                     ],
                 );
 
+                const certificate = certRes.rows[0];
+                certificate.total_months = Number(certificate.total_months);
+                certificate.total_amount = Number(certificate.total_amount);
+
                 createdOrders.push({
                     order_batch_code: orderBatchCode,
                     track_id: item.track_id,
@@ -143,7 +151,7 @@ const SubscriptionModel = {
                     total_months: totalMonths,
                     locked_monthly_price: lockedPrice,
                     total_bill_amount: totalBillAmount,
-                    certificate: certRes.rows[0],
+                    certificate,
                 });
             }
 
@@ -208,7 +216,12 @@ const SubscriptionModel = {
        ORDER BY MIN(t.created_at) DESC`,
             [userId],
         );
-        return result.rows;
+        return result.rows.map((row) => ({
+            ...row,
+            total_months: Number(row.total_months),
+            locked_monthly_price: Number(row.locked_monthly_price),
+            total_amount_paid: Number(row.total_amount_paid),
+        }));
     },
 
     async findAllLicensesForAdmin() {

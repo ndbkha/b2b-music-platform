@@ -53,10 +53,11 @@ app.use("/api/auth", authRoutes);
 app.use("/api", tracksRoutes);
 app.use("/api/playlists", playlistsRoutes);
 app.use("/api", audioRoutes);
-app.use("/api", paymentRoutes);
 app.use("/api/certificates", certificatesRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/cart", cartRoutes);
+app.use("/api/payments", paymentRoutes);
+
 app.listen(port, "0.0.0.0", () => {
     console.log(`Backend listening on http://localhost:${port}`);
     console.log(`Swagger API Docs available at http://localhost:${port}/api-docs`);
