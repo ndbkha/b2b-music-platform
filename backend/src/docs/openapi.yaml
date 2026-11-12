@@ -79,6 +79,241 @@ components:
                 description: { type: string, example: "Danh sách nhạc nhẹ nhàng khung giờ 07:00 - 11:00 sáng" }
                 total_tracks: { type: integer, example: 2 }
 
+        CartItem:
+            type: object
+            required: [cart_item_id, track_id, months, title, current_monthly_price, subtotal]
+            properties:
+                cart_item_id: { type: integer, example: 1 }
+                track_id: { type: integer, example: 2 }
+                months: { type: integer, minimum: 1, maximum: 12, example: 3 }
+                updated_at: { type: string, format: date-time, example: "2026-11-12T03:56:03.994Z" }
+                title: { type: string, example: "Chiều Thu Hà Nội" }
+                artist_id: { type: integer, example: 2 }
+                artist_name: { type: string, example: "Hoàng Dũng Indie" }
+                genre: { type: string, example: "Ballad / Chill" }
+                duration_seconds: { type: integer, example: 240 }
+                thumbnail_url: { type: string, format: uri }
+                current_monthly_price: { type: number, example: 315000 }
+                subtotal: { type: number, example: 945000 }
+
+        Cart:
+            type: object
+            required: [user_id, items, total_items, total_cart_amount]
+            properties:
+                user_id: { type: integer, example: 4 }
+                items:
+                    type: array
+                    items: { $ref: "#/components/schemas/CartItem" }
+                total_items: { type: integer, example: 2 }
+                total_cart_amount: { type: number, example: 5745000 }
+
+        CartMutationResult:
+            type: object
+            required: [item, cart]
+            properties:
+                item: { $ref: "#/components/schemas/CartItem" }
+                cart: { $ref: "#/components/schemas/Cart" }
+
+        CartClearResult:
+            type: object
+            required: [removed_items]
+            properties:
+                removed_items: { type: integer, example: 2 }
+
+        CartItemRemovalResult:
+            type: object
+            required: [track_id]
+            properties:
+                track_id: { type: integer, example: 2 }
+
+        AddCartItemRequest:
+            type: object
+            required: [track_id, months]
+            properties:
+                track_id: { type: integer, minimum: 1, example: 1 }
+                months: { type: integer, minimum: 1, maximum: 12, example: 12 }
+
+        UpdateCartMonthsRequest:
+            type: object
+            required: [months]
+            properties:
+                months: { type: integer, minimum: 1, maximum: 12, example: 6 }
+
+        MockCheckoutRequest:
+            type: object
+            properties:
+                payment_method:
+                    type: string
+                    enum: [MOCK_PAYMENT]
+                    default: MOCK_PAYMENT
+                    example: "MOCK_PAYMENT"
+
+        Certificate:
+            type: object
+            properties:
+                id: { type: integer, example: 4 }
+                certificate_code: { type: string, example: "CERT-202611-F09E26" }
+                order_batch_code: { type: string, example: "ORD-202611-F09E26" }
+                subscription_id: { type: integer, example: 16 }
+                user_id: { type: integer, example: 4 }
+                track_id: { type: integer, example: 2 }
+                business_name: { type: string, example: "Phê La Coffee & Tea - Chi nhánh Quận 1" }
+                package_name: { type: string, example: "Gói Bản Quyền 03 Tháng - Bản nhạc: Chiều Thu Hà Nội" }
+                total_months: { type: integer, example: 3 }
+                total_amount: { type: number, example: 945000 }
+                valid_from: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+                valid_until: { type: string, format: date-time, example: "2027-02-10T07:25:26.500Z" }
+                pdf_file_path: { type: string, example: "/downloads/certificates/CERT-202611-F09E26.pdf" }
+                issued_at: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+
+        PaymentOrder:
+            type: object
+            required:
+                [order_batch_code, track_id, track_title, total_months, locked_monthly_price, total_bill_amount, certificate]
+            properties:
+                order_batch_code: { type: string, example: "ORD-202611-F09E26" }
+                track_id: { type: integer, example: 2 }
+                track_title: { type: string, example: "Chiều Thu Hà Nội" }
+                total_months: { type: integer, example: 3 }
+                locked_monthly_price: { type: number, example: 315000 }
+                total_bill_amount: { type: number, example: 945000 }
+                certificate: { $ref: "#/components/schemas/Certificate" }
+
+        CheckoutResult:
+            type: object
+            required: [orders, total_orders, total_amount]
+            properties:
+                orders:
+                    type: array
+                    items: { $ref: "#/components/schemas/PaymentOrder" }
+                total_orders: { type: integer, example: 2 }
+                total_amount: { type: number, example: 5745000 }
+
+        PaymentHistoryItem:
+            type: object
+            properties:
+                order_batch_code: { type: string, example: "ORD-202611-0012" }
+                track_id: { type: integer, example: 1 }
+                track_title: { type: string, example: "Nắng Sớm Sài Gòn (Acoustic)" }
+                artist_name: { type: string, example: "Hoàng Dũng Indie" }
+                thumbnail_url: { type: string, format: uri }
+                total_months: { type: integer, example: 12 }
+                locked_monthly_price: { type: number, example: 200000 }
+                total_amount_paid: { type: number, example: 2400000 }
+                payment_method: { type: string, example: "MOCK_PAYMENT" }
+                payment_status: { type: string, enum: [PENDING, SUCCESS, FAILED], example: "SUCCESS" }
+                paid_at: { type: string, format: date-time, example: "2026-11-12T03:56:03.994Z" }
+
+        License:
+            type: object
+            required: [certificate_code, order_batch_code, track_id, total_months, total_amount]
+            properties:
+                certificate_code: { type: string, example: "CERT-202611-F09E26" }
+                order_batch_code: { type: string, example: "ORD-202611-F09E26" }
+                business_name: { type: string, example: "Phê La Coffee & Tea - Chi nhánh Quận 1" }
+                package_name: { type: string, example: "Gói Bản Quyền 03 Tháng - Bản nhạc: Chiều Thu Hà Nội" }
+                total_months: { type: integer, example: 3 }
+                total_amount: { type: number, example: 945000 }
+                valid_from: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+                valid_until: { type: string, format: date-time, example: "2027-02-10T07:25:26.500Z" }
+                pdf_file_path: { type: string, example: "/downloads/certificates/CERT-202611-F09E26.pdf" }
+                issued_at: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+                track_id: { type: integer, example: 2 }
+                track_title: { type: string, example: "Chiều Thu Hà Nội" }
+                artist_name: { type: string, example: "Hoàng Dũng Indie" }
+                thumbnail_url: { type: string, format: uri }
+                duration_seconds: { type: integer, example: 240 }
+                current_status:
+                    type: string
+                    description: >-
+                        Trạng thái hiện tại của gói: ACTIVE nếu còn kỳ đang hiệu lực,
+                        ngược lại là trạng thái của kỳ đầu tiên (PENDING/EXPIRED).
+                    example: "ACTIVE"
+
+        CartResponse:
+            type: object
+            required: [success, data]
+            properties:
+                success: { type: boolean, example: true }
+                data: { $ref: "#/components/schemas/Cart" }
+
+        CartMutationResponse:
+            type: object
+            required: [success, message, data]
+            properties:
+                success: { type: boolean, example: true }
+                message: { type: string, example: "Đã thêm bản nhạc vào giỏ hàng" }
+                data: { $ref: "#/components/schemas/CartMutationResult" }
+
+        CartClearResponse:
+            type: object
+            required: [success, message, data]
+            properties:
+                success: { type: boolean, example: true }
+                message: { type: string, example: "Đã xóa 2 bản nhạc khỏi giỏ hàng" }
+                data: { $ref: "#/components/schemas/CartClearResult" }
+
+        CartItemRemovalResponse:
+            type: object
+            required: [success, message, data]
+            properties:
+                success: { type: boolean, example: true }
+                message: { type: string, example: "Đã xóa bản nhạc khỏi giỏ hàng" }
+                data: { $ref: "#/components/schemas/CartItemRemovalResult" }
+
+        CheckoutResponse:
+            type: object
+            required: [success, message, data]
+            properties:
+                success: { type: boolean, example: true }
+                message: { type: string, example: "Thanh toán thành công" }
+                data: { $ref: "#/components/schemas/CheckoutResult" }
+
+        PaymentHistoryResponse:
+            type: object
+            required: [success, data]
+            properties:
+                success: { type: boolean, example: true }
+                data:
+                    type: array
+                    items: { $ref: "#/components/schemas/PaymentHistoryItem" }
+
+        LicenseResponse:
+            type: object
+            required: [success, data]
+            properties:
+                success: { type: boolean, example: true }
+                data:
+                    type: array
+                    items: { $ref: "#/components/schemas/License" }
+
+    responses:
+        BadRequest:
+            description: Dữ liệu gửi lên không hợp lệ
+            content:
+                application/json:
+                    schema: { $ref: "#/components/schemas/StandardError" }
+        Unauthorized:
+            description: Thiếu hoặc sai Access Token
+            content:
+                application/json:
+                    schema: { $ref: "#/components/schemas/StandardError" }
+        Forbidden:
+            description: Tài khoản bị khóa hoặc không có quyền BUSINESS
+            content:
+                application/json:
+                    schema: { $ref: "#/components/schemas/StandardError" }
+        NotFound:
+            description: Không tìm thấy tài nguyên
+            content:
+                application/json:
+                    schema: { $ref: "#/components/schemas/StandardError" }
+        Conflict:
+            description: Xung đột trạng thái (ví dụ đã sở hữu bản quyền đang hoạt động)
+            content:
+                application/json:
+                    schema: { $ref: "#/components/schemas/StandardError" }
+
 paths:
     # ==================== 1. AUTH & PROFILE ====================
     /api/auth/register:
@@ -524,34 +759,53 @@ paths:
         get:
             tags: [5. Cart & Subscriptions]
             summary: Lấy giỏ hàng đồng bộ trên máy chủ của tài khoản B2B
+            description: Chỉ trả về các bản nhạc đang ở trạng thái APPROVED.
             security: [{ bearerAuth: [] }]
             responses:
                 "200":
-                    description: Danh sách tracks trong giỏ hàng
+                    description: Giỏ hàng hiện tại kèm tổng tiền tạm tính
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CartResponse" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
         post:
             tags: [5. Cart & Subscriptions]
             summary: Thêm bản nhạc vào giỏ hàng
+            description: >
+                Nếu bản nhạc đã có trong giỏ, số tháng được cập nhật (upsert) và trả về 200.
+                Trả 400 nếu bản nhạc chưa APPROVED, 404 nếu bản nhạc không tồn tại,
+                409 nếu doanh nghiệp đã sở hữu bản quyền đang ACTIVE của bản nhạc này.
             security: [{ bearerAuth: [] }]
             requestBody:
                 required: true
                 content:
                     application/json:
-                        schema:
-                            type: object
-                            required: [track_id, months]
-                            properties:
-                                track_id: { type: integer, example: 1 }
-                                months: { type: integer, minimum: 1, maximum: 12, example: 12 }
+                        schema: { $ref: "#/components/schemas/AddCartItemRequest" }
             responses:
                 "200":
-                    description: Đã thêm vào giỏ hàng
+                    description: Đã thêm bản nhạc vào giỏ hàng
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CartMutationResponse" }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
+                "409": { $ref: "#/components/responses/Conflict" }
         delete:
             tags: [5. Cart & Subscriptions]
             summary: Làm trống toàn bộ giỏ hàng
+            description: Idempotent — trả 200 kể cả khi giỏ hàng đã trống.
             security: [{ bearerAuth: [] }]
             responses:
                 "200":
                     description: Đã xóa toàn bộ giỏ hàng
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CartClearResponse" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
 
     /api/cart/{trackId}:
         patch:
@@ -562,19 +816,23 @@ paths:
                 - in: path
                   name: trackId
                   required: true
-                  schema: { type: integer }
+                  description: ID bản nhạc (khóa của dòng giỏ hàng)
+                  schema: { type: integer, minimum: 1 }
             requestBody:
                 required: true
                 content:
                     application/json:
-                        schema:
-                            type: object
-                            required: [months]
-                            properties:
-                                months: { type: integer, minimum: 1, maximum: 12, example: 6 }
+                        schema: { $ref: "#/components/schemas/UpdateCartMonthsRequest" }
             responses:
                 "200":
                     description: Đã cập nhật số tháng trong giỏ
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CartMutationResponse" }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
         delete:
             tags: [5. Cart & Subscriptions]
             summary: Xóa 1 bản nhạc khỏi giỏ hàng
@@ -583,45 +841,85 @@ paths:
                 - in: path
                   name: trackId
                   required: true
-                  schema: { type: integer }
+                  description: ID bản nhạc (khóa của dòng giỏ hàng)
+                  schema: { type: integer, minimum: 1 }
             responses:
                 "200":
                     description: Đã xóa bản nhạc khỏi giỏ
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CartItemRemovalResponse" }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
 
     /api/payments/mock-checkout:
         post:
             tags: [5. Cart & Subscriptions]
             summary: Giả lập thanh toán giỏ hàng
+            description: >
+                Thanh toán mô phỏng toàn bộ giỏ hàng trong một transaction.
+                Mỗi bản nhạc sinh 1 order batch + 1 giấy chứng nhận; mỗi tháng sinh
+                1 dòng subscription và 1 transaction (70% nghệ sĩ / 30% nền tảng).
+                Kỳ đầu tiên ACTIVE ngay, các kỳ sau PENDING và tự kích hoạt theo lịch.
+                Giỏ hàng được khóa (row lock) và làm trống sau khi thành công, nên
+                hai request đồng thời chỉ tạo được một đơn.
             security: [{ bearerAuth: [] }]
             requestBody:
-                required: true
+                required: false
                 content:
                     application/json:
-                        schema:
-                            type: object
-                            properties:
-                                payment_method: { type: string, example: "MOCK_PAYMENT" }
+                        schema: { $ref: "#/components/schemas/MockCheckoutRequest" }
             responses:
                 "201":
-                    description: Thanh toán thành công
+                    description: Thanh toán thành công và giỏ hàng đã được làm trống
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CheckoutResponse" }
+                "400":
+                    description: Giỏ hàng trống hoặc phương thức thanh toán không hợp lệ
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/StandardError" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
 
     /api/payments/history:
         get:
             tags: [5. Cart & Subscriptions]
             summary: Lịch sử hóa đơn thanh toán của khách hàng B2B
+            description: >
+                Gom nhóm theo từng order_batch_code và track_id; mỗi dòng đại diện
+                cho một bản nhạc trong một đơn hàng (tổng số tháng, giá khóa, tổng tiền).
             security: [{ bearerAuth: [] }]
             responses:
                 "200":
-                    description: Danh sách lịch sử đơn hàng
+                    description: Danh sách lịch sử đơn hàng, mới nhất trước
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/PaymentHistoryResponse" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
 
     /api/subscriptions/my-licenses:
         get:
             tags: [5. Cart & Subscriptions]
             summary: Kho quản lý gói bản quyền đã mua & link tải Giấy chứng nhận PDF
+            description: >-
+                Trả về mỗi giấy chứng nhận đã cấp cho doanh nghiệp, kèm thông tin
+                bản nhạc, thời hạn hiệu lực và trạng thái hiện tại của gói.
+                Trước khi trả dữ liệu, hệ thống đồng bộ vòng đời subscription
+                (kích hoạt kỳ kế tiếp / chuyển sang EXPIRED khi hết hạn).
             security: [{ bearerAuth: [] }]
             responses:
                 "200":
-                    description: Danh sách bản quyền của doanh nghiệp
+                    description: Danh sách bản quyền của doanh nghiệp, mới nhất trước
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/LicenseResponse" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
 
     # ==================== 6. PDF CERTIFICATES ====================
     /api/certificates/generate/{orderBatchCode}:
