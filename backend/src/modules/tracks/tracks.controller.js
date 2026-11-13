@@ -1,4 +1,5 @@
-const TrackModel = require('../../models/track.model')
+const TrackModel = require('../../models/track.model');
+const PlayHistoryModel = require('../../models/play-history.model');
 
 const printError = (error) => {
     console.log("[Tracks Error]", error)
@@ -28,6 +29,22 @@ const validateRequirement = (res, requiredFields) => {
 
     return null;
 }
+
+exports.recordPlay = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { track_id, listened_seconds } = req.body;
+
+        if (!track_id) {
+            return sendError(res, 400, "Yêu cầu ID của bản nhạc");
+        }
+
+        return sendSuccess(res, PlayHistoryModel.recordPlay({ userId, trackId: track_id, listenedSeconds: listened_seconds }));
+    } catch (error) {
+        printError(error);
+        return sendError(res, 500, "Gặp lỗi khi ghi nhận lượt nghe");
+    }
+};
 
 exports.findAllActivePricingTiers = async (req, res) => {
     try {
@@ -76,10 +93,6 @@ exports.findById = async (req, res) => {
         const { trackId } = req.params;
         const { userId } = req.query;
 
-        if (!trackId) {
-            return sendError(res, 400, "Yêu cầu ID bản nhạc");
-        }
-
         return sendSuccess(res, TrackModel.findById({trackId, userId}));
     } catch (error) {
         printError(error);
@@ -89,7 +102,7 @@ exports.findById = async (req, res) => {
 
 exports.create = async (req, res) => {
     try {
-        const { artistId } = req.user.id;
+        const artistId = req.user.id;
         const { tierId, title, artistName, thumbnailUrl, audioR2Key, filePath } = req.body;
 
         const valRes = validateRequirement(res, {
@@ -114,7 +127,7 @@ exports.create = async (req, res) => {
 
 exports.findByArtistId = async (req, res) => {
     try {
-        const { artistId } = req.user.id;
+        const artistId = req.user.id;
         return sendSuccess(res, TrackModel.findByArtistId(artistId));
     } catch (error) {
         printError(error);
@@ -124,9 +137,37 @@ exports.findByArtistId = async (req, res) => {
 
 exports.updateMetadataByArtist = async (res, req) => {
     try {
-        const { artistId } = req.user.id;
+        const artistId = req.user.id;
         const { trackId } = req.params;
-        return sendSuccess(res, TrackModel.updateMetadataByArtist(trackId, artistId, req.body));
+        const { 
+            title,
+            genre,
+            thumbnail_url,
+            thumbnail_public_id,
+            preview_start_seconds,
+            preview_duration_seconds,
+        } = req.body;
+
+        const valRes = validateRequirement({ 
+            title,
+            genre,
+            thumbnail_url,
+            thumbnail_public_id,
+            preview_start_seconds,
+            preview_duration_seconds,
+        });
+        if (valRes) {
+            return valRes;
+        }
+
+        return sendSuccess(res, TrackModel.updateMetadataByArtist(trackId, artistId, {
+            title, 
+            genre, 
+            previewStartSeconds: preview_start_seconds, 
+            previewDurationSeconds: preview_duration_seconds, 
+            thumbnailUrl: thumbnail_url, 
+            thumbnailPublicId: thumbnail_public_id 
+        }));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi cập nhật metadata cho nhạc");
@@ -135,16 +176,16 @@ exports.updateMetadataByArtist = async (res, req) => {
 
 exports.updatePricingByArtist = async (req, res) => {
     try {
-        const { artistId } = req.user.id;
+        const artistId = req.user.id;
         const { trackId } = req.params;
-        const { tierId, discountPercent } = req.body;
+        const { tier_id, discount_percent } = req.body;
 
-        const valRes = validateRequirement(res, {tierId, discountPercent});
+        const valRes = validateRequirement(res, {tier_id, discount_percent});
         if (valRes) {
             return valRes;
         }
 
-        return sendSuccess(res, TrackModel.updatePricingByArtist(trackId, artistId, {tierId, discountPercent}));
+        return sendSuccess(res, TrackModel.updatePricingByArtist(trackId, artistId, {tierId: tier_id, discountPercent: discount_percent}));
 
     } catch (error) {
         printError(error);
@@ -163,14 +204,14 @@ exports.findAllForAdmin = async (req, res) => {
 
 exports.reviewTrackByAdmin = async (req, res) => {
     try {
-        const { trackId, status, rejectionReason } = req.body;
+        const { trackId, status, rejection_reason } = req.body;
 
         const valRes = validateRequirement(res, {trackId, status});
         if (valRes) {
             return valRes;
         }
 
-        return sendSuccess(res, TrackModel.reviewTrackByAdmin(trackId, {status, rejectionReason}));
+        return sendSuccess(res, TrackModel.reviewTrackByAdmin(trackId, {status, rejectionReason: rejection_reason}));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi review nhạc");

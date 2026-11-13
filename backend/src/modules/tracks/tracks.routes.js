@@ -11,13 +11,12 @@ router.get('/pricing-tiers', TrackController.findAllActivePricingTiers);
 router.get('/tracks', TrackController.findAllApproved);
 router.get('/tracks/:trackId', TrackController.findById);
 
-router.post('/create', artistOnly, TrackController.create);
 router.get('/artist/tracks', artistOnly, TrackController.findByArtistId);
-router.put('/api/artist/tracks/:trackId', artistOnly, TrackController.updateMetadataByArtist);
-router.patch('/api/artist/tracks/:trackId/pricing', artistOnly, TrackController.updatePricingByArtist);
+router.put('/artist/tracks/:trackId', artistOnly, TrackController.updateMetadataByArtist);
+router.patch('/artist/tracks/:trackId/pricing', artistOnly, TrackController.updatePricingByArtist);
 
 router.patch('/admin/pricing-tiers/:tierId', adminOnly, TrackController.updatePricingTierByAdmin);
 router.get('/admin/tracks/', adminOnly, TrackController.findAllForAdmin);
-router.patch('/api/admin/tracks/:trackId/status', adminOnly, TrackController.reviewTrackByAdmin);
+router.patch('/admin/tracks/:trackId/status', adminOnly, TrackController.reviewTrackByAdmin);
 
 module.exports = router;
