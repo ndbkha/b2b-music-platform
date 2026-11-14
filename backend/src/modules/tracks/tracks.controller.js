@@ -21,10 +21,16 @@ const sendError = (res, status, message) => {
 };
 
 const validateRequirement = (res, requiredFields) => {
+    let missingFields = [];
+
     for (const [key, value] of Object.entries(requiredFields)) {
         if (!value) {
-            return sendError(res, 400, `Thiếu ${key}`);
+            missingFields.push(key);
         }
+    }
+
+    if (missingFields.length) {
+        return sendError(res, 400, `Thiếu các trường ${missingFields}`);
     }
 
     return null;
@@ -35,11 +41,15 @@ exports.recordPlay = async (req, res) => {
         const userId = req.user.id;
         const { track_id, listened_seconds } = req.body;
 
+        if (listened_seconds < 30) {
+            return sendError(res, 400, "Thời lượng nghe phải đạt tối thiểu 30 giây mới được tính là hợp lệ");
+        }
+
         if (!track_id) {
             return sendError(res, 400, "Yêu cầu ID của bản nhạc");
         }
 
-        return sendSuccess(res, PlayHistoryModel.recordPlay({ userId, trackId: track_id, listenedSeconds: listened_seconds }));
+        return sendSuccess(res, await PlayHistoryModel.recordPlay({ userId, trackId: track_id, listenedSeconds: listened_seconds }));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi ghi nhận lượt nghe");
@@ -48,8 +58,8 @@ exports.recordPlay = async (req, res) => {
 
 exports.findAllActivePricingTiers = async (req, res) => {
     try {
-        const tiers = TrackModel.findAllActivePricingTiers();
-        return sendSuccess(res, tiers);        
+        const tiers = await TrackModel.findAllActivePricingTiers();
+        return sendSuccess(res, tiers);
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi tìm các pricing tier");
@@ -64,13 +74,13 @@ exports.updatePricingTierByAdmin = async (req, res) => {
             return sendError(res, 400, "Thiếu tierId");
         }
         
-        const { basePrice, description, isActive } = req.body;
+        const { base_price, description, is_actice } = req.body;
 
-        if (!basePrice && !description && !isActive) {
+        if (!base_price && !description && !is_actice) {
             return sendError(res, 400, `Input body không chứa thay đổi nào cho tier ${tierId}`);
         }
  
-        const data = TrackModel.updatePricingTierByAdmin(tierId, {basePrice, description, isActive});
+        const data = await TrackModel.updatePricingTierByAdmin(tierId, {basePrice: base_price, description, isActive: is_actice});
 
         return sendSuccess(res, data);
     } catch (error) {
@@ -81,7 +91,7 @@ exports.updatePricingTierByAdmin = async (req, res) => {
 
 exports.findAllApproved = async (req, res) => {
     try {
-        return sendSuccess(res, TrackModel.findAllApproved(req.query));
+        return sendSuccess(res, await TrackModel.findAllApproved(req.query));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi tìm các bản nhạc được duyệt");
@@ -91,9 +101,13 @@ exports.findAllApproved = async (req, res) => {
 exports.findById = async (req, res) => {
     try {
         const { trackId } = req.params;
-        const { userId } = req.query;
+        const userId = null;
 
-        return sendSuccess(res, TrackModel.findById({trackId, userId}));
+        if (req.user) {
+            userId = req.user.id;
+        }
+
+        return sendSuccess(res, await TrackModel.findById(trackId, userId));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi tìm nhạc qua ID");
@@ -118,7 +132,7 @@ exports.create = async (req, res) => {
             return valRes;
         }
 
-        return sendSuccess(res, TrackModel.create({ artistId, ...req.body }));
+        return sendSuccess(res, await TrackModel.create({ artistId, ...req.body }));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi tạo nhạc");
@@ -128,46 +142,19 @@ exports.create = async (req, res) => {
 exports.findByArtistId = async (req, res) => {
     try {
         const artistId = req.user.id;
-        return sendSuccess(res, TrackModel.findByArtistId(artistId));
+        return sendSuccess(res, await TrackModel.findByArtistId(artistId));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi tìm nhạc");
     }
 };
 
-exports.updateMetadataByArtist = async (res, req) => {
+exports.updateMetadataByArtist = async (req, res) => {
     try {
         const artistId = req.user.id;
         const { trackId } = req.params;
-        const { 
-            title,
-            genre,
-            thumbnail_url,
-            thumbnail_public_id,
-            preview_start_seconds,
-            preview_duration_seconds,
-        } = req.body;
 
-        const valRes = validateRequirement({ 
-            title,
-            genre,
-            thumbnail_url,
-            thumbnail_public_id,
-            preview_start_seconds,
-            preview_duration_seconds,
-        });
-        if (valRes) {
-            return valRes;
-        }
-
-        return sendSuccess(res, TrackModel.updateMetadataByArtist(trackId, artistId, {
-            title, 
-            genre, 
-            previewStartSeconds: preview_start_seconds, 
-            previewDurationSeconds: preview_duration_seconds, 
-            thumbnailUrl: thumbnail_url, 
-            thumbnailPublicId: thumbnail_public_id 
-        }));
+        return sendSuccess(res, await TrackModel.updateMetadataByArtist(trackId, artistId, req.body));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi cập nhật metadata cho nhạc");
@@ -185,7 +172,7 @@ exports.updatePricingByArtist = async (req, res) => {
             return valRes;
         }
 
-        return sendSuccess(res, TrackModel.updatePricingByArtist(trackId, artistId, {tierId: tier_id, discountPercent: discount_percent}));
+        return sendSuccess(res, await TrackModel.updatePricingByArtist(trackId, artistId, {tierId: tier_id, discountPercent: discount_percent}));
 
     } catch (error) {
         printError(error);
@@ -195,7 +182,7 @@ exports.updatePricingByArtist = async (req, res) => {
 
 exports.findAllForAdmin = async (req, res) => {
     try {
-        return sendSuccess(res, TrackModel.findAllForAdmin(req.query));
+        return sendSuccess(res, await TrackModel.findAllForAdmin(req.query));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi tìm kiếm");
@@ -204,14 +191,15 @@ exports.findAllForAdmin = async (req, res) => {
 
 exports.reviewTrackByAdmin = async (req, res) => {
     try {
-        const { trackId, status, rejection_reason } = req.body;
+        const { trackId } = req.params;
+        const { status, rejection_reason } = req.body;
 
         const valRes = validateRequirement(res, {trackId, status});
         if (valRes) {
             return valRes;
         }
 
-        return sendSuccess(res, TrackModel.reviewTrackByAdmin(trackId, {status, rejectionReason: rejection_reason}));
+        return sendSuccess(res, await TrackModel.reviewTrackByAdmin(trackId, {status, rejectionReason: rejection_reason}));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi review nhạc");

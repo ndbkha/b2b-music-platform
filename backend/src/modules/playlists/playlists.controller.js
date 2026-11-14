@@ -21,8 +21,8 @@ const sendError = (res, status, message) => {
 
 exports.findByUserId = async (req, res) => {
     try {
-        const { userId } = req.user.id;
-        return sendSuccess(res, PlaylistModel.findByUserId(userId));
+        const userId = req.user.id;
+        return sendSuccess(res, await PlaylistModel.findByUserId(userId));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi tìm kiếm playlist")
@@ -31,14 +31,14 @@ exports.findByUserId = async (req, res) => {
 
 exports.findByIdWithTracks = async (req, res) => {
     try {
-        const { userId } = req.user.id;
-        const { playlistId } = req.parms;
+        const userId = req.user.id;
+        const { playlistId } = req.params;
 
         if (!playlistId) {
             return sendError(res, 400, "Thiếu playlistId");
         }
 
-        return sendSuccess(res, PlaylistModel.findByIdWithTracks(playlistId, userId));
+        return sendSuccess(res, await PlaylistModel.findByIdWithTracks(playlistId, userId));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi tìm playlist qua ID")
@@ -47,14 +47,14 @@ exports.findByIdWithTracks = async (req, res) => {
 
 exports.create = async (req, res) => {
     try {
-        const { userId } = req.user.id;
+        const userId = req.user.id;
         const { name } = req.body;
 
         if (!name) {
             return sendError(res, 400, "Yêu cầu tên của playlist");
         }
 
-        return sendSuccess(res, PlaylistModel.create(userId, req.body));
+        return sendSuccess(res, await PlaylistModel.create(userId, req.body));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi tìm playlist qua ID")
@@ -63,9 +63,9 @@ exports.create = async (req, res) => {
 
 exports.deleteById = async (req, res) => {
     try {
-        const { userId } = req.user.id;
+        const userId = req.user.id;
         const { playlistId } = req.params;
-        return sendSuccess(res, PlaylistModel.deleteById(playlistId, userId));
+        return sendSuccess(res, await PlaylistModel.deleteById(playlistId, userId));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi tìm playlist qua ID")
@@ -74,7 +74,7 @@ exports.deleteById = async (req, res) => {
 
 exports.addTrack = async (req, res) => {
     try {
-        const { userId } = req.user.id;
+        const userId = req.user.id;
         const { playlistId } = req.params;
         const { track_id, position } = req.body;
  
@@ -98,7 +98,7 @@ exports.addTrack = async (req, res) => {
             }
         }
 
-        return sendSuccess(res, PlaylistModel.addTrack(playlistId, userId, { trackId: track_id, position }));
+        return sendSuccess(res, await PlaylistModel.addTrack(playlistId, userId, { trackId: track_id, position }));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi tìm playlist qua ID")
@@ -107,9 +107,9 @@ exports.addTrack = async (req, res) => {
 
 exports.removeTrack = async (req, res) => {
     try {
-        const { userId } = req.user.id;
+        const userId = req.user.id;
         const { playlistId, trackId } = req.params;
-        return sendSuccess(res, PlaylistModel.removeTrack(playlistId, userId, trackId));
+        return sendSuccess(res, await PlaylistModel.removeTrack(playlistId, userId, trackId));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi tìm playlist qua ID")

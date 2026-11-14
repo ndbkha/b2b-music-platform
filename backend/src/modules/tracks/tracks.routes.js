@@ -6,6 +6,9 @@ const router = express.Router();
 
 const adminOnly = [verifyAccessToken, requireRoles("ADMIN")];
 const artistOnly = [verifyAccessToken, requireRoles("ARTIST")];
+const businessOnly = [verifyAccessToken, requireRoles("ARTIST")];
+
+router.post('/track-play', businessOnly, TrackController.recordPlay);
 
 router.get('/pricing-tiers', TrackController.findAllActivePricingTiers);
 router.get('/tracks', TrackController.findAllApproved);

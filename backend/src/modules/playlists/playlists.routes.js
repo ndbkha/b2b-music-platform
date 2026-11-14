@@ -9,7 +9,7 @@ const businessOnly = [verifyAccessToken, requireRoles("BUSINESS")];
 router.get('/', businessOnly, PlaylistController.findByUserId);
 router.post('/', businessOnly, PlaylistController.create);
 router.get('/:playlistId', businessOnly, PlaylistController.findByIdWithTracks);
-router.delete('/playlistId', businessOnly, PlaylistController.deleteById);
+router.delete('/:playlistId', businessOnly, PlaylistController.deleteById);
 router.post('/:playlistId/tracks', businessOnly, PlaylistController.addTrack);
 router.delete('/:playlistId/tracks/:trackId', businessOnly, PlaylistController.removeTrack);
 
