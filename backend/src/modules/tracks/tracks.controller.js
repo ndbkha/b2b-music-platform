@@ -1,5 +1,6 @@
 const TrackModel = require('../../models/track.model');
 const PlayHistoryModel = require('../../models/play-history.model');
+const PlaylistModel = require('../../models/playlist.model');
 
 const printError = (error) => {
     console.log("[Tracks Error]", error)
@@ -203,5 +204,15 @@ exports.reviewTrackByAdmin = async (req, res) => {
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi review nhạc");
+    }
+};
+
+exports.getArtistDashboard = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        return sendSuccess(res, await PlayHistoryModel.getArtistDashboard(userId));
+    } catch (error) {
+        printError(error);
+        return sendError(res, 500, "Gặp lỗi khi trả về dashboard");
     }
 };

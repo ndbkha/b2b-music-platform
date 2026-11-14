@@ -9,6 +9,7 @@ const artistOnly = [verifyAccessToken, requireRoles("ARTIST")];
 const businessOnly = [verifyAccessToken, requireRoles("ARTIST")];
 
 router.post('/track-play', businessOnly, TrackController.recordPlay);
+router.get('/artist/dashboard', artistOnly, TrackController.getArtistDashboard);
 
 router.get('/pricing-tiers', TrackController.findAllActivePricingTiers);
 router.get('/tracks', TrackController.findAllApproved);
