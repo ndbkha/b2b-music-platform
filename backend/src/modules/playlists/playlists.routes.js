@@ -13,4 +13,4 @@ router.delete('/playlistId', businessOnly, PlaylistController.deleteById);
 router.post('/:playlistId/tracks', businessOnly, PlaylistController.addTrack);
 router.delete('/:playlistId/tracks/:trackId', businessOnly, PlaylistController.removeTrack);
 
-exports = router;
+module.exports = router;
