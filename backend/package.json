@@ -7,7 +7,8 @@
     "scripts": {
         "dev": "nodemon src/server.js",
         "start": "node src/server.js",
-        "seed": "node src/config/run-seed.js"
+        "seed": "node src/config/run-seed.js",
+        "test": "node --test test/*.test.js"
     },
     "dependencies": {
         "@aws-sdk/client-s3": "^3.682.0",
