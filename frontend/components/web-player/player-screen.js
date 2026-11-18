@@ -31,6 +31,11 @@ function TrackCover({ track, size = "md" }) {
         alt=""
         className="h-full w-full object-cover"
         draggable="false"
+        onError={(event) => {
+          if (!event.currentTarget.src.endsWith(FALLBACK_COVER)) {
+            event.currentTarget.src = FALLBACK_COVER;
+          }
+        }}
       />
     </div>
   );
@@ -56,7 +61,7 @@ function PlaybackButton({ track, tracks, player, size = "md" }) {
       onClick={onClick}
       disabled={!track || player.loading}
       aria-label={isPlaying ? `Tạm dừng ${trackLabel}` : `Phát ${trackLabel}`}
-      className={`flex items-center justify-center rounded-full bg-[var(--brand-500)] text-black transition-transform hover:scale-105 disabled:cursor-wait disabled:opacity-60 ${
+      className={`flex items-center justify-center rounded-full bg-[var(--brand-500)] text-[var(--fg-inverse)] transition-transform disabled:cursor-wait disabled:opacity-60 active:scale-95 ${
         size === "lg" ? "h-14 w-14" : "h-9 w-9"
       }`}
     >
@@ -77,9 +82,10 @@ export default function PlayerScreen() {
     setLoading(true);
     setError("");
     try {
-      const result = await api.get("/api/tracks");
-      if (!Array.isArray(result)) throw new Error("Danh sách bài hát không hợp lệ.");
-      setTracks(result.filter((track) => !track.status || ["published", "approved"].includes(track.status)));
+      const envelope = await api.get("/api/tracks");
+      const list = Array.isArray(envelope) ? envelope : envelope?.data;
+      if (!Array.isArray(list)) throw new Error("Danh sách bài hát không hợp lệ.");
+      setTracks(list.filter((track) => !track.status || ["PUBLISHED", "APPROVED"].includes(track.status.toUpperCase())));
     } catch (requestError) {
       setTracks([]);
       setError(requestError.message || "Không thể tải thư viện nhạc.");
@@ -96,7 +102,7 @@ export default function PlayerScreen() {
     const value = query.trim().toLocaleLowerCase("vi");
     if (!value) return tracks;
     return tracks.filter((track) =>
-      `${track.title} ${track.artist}`.toLocaleLowerCase("vi").includes(value),
+      `${track.title} ${track.artist_name || track.artist || ""}`.toLocaleLowerCase("vi").includes(value),
     );
   }, [query, tracks]);
 
@@ -128,19 +134,19 @@ export default function PlayerScreen() {
         }
       />
 
-      <section className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
+      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
         <Card className="overflow-hidden">
-          <div className="grid gap-6 p-5 sm:grid-cols-[minmax(220px,0.85fr)_1fr] sm:p-7">
+          <div className="grid gap-6 p-5 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] sm:p-7 xl:grid-cols-1 2xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]">
             <TrackCover track={selected} size="lg" />
             <div className="flex min-w-0 flex-col justify-end">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--brand-400)]">
+              <p className="text-xs text-[var(--fg-subtle)]">
                 {player.isPlaying ? "Đang phát" : "Sẵn sàng phát"}
               </p>
-              <h2 className="mt-3 truncate text-3xl font-bold tracking-tight">
+              <h2 className="mt-3 truncate text-3xl tracking-normal">
                 {selected?.title || "Chọn một bài hát"}
               </h2>
               <p className="mt-1 truncate text-sm text-[var(--fg-muted)]">
-                {selected?.artist || "Thư viện của bạn"}
+                {selected?.artist_name || selected?.artist || "Thư viện của bạn"}
               </p>
               <div className="mt-8">
                 <input
@@ -162,7 +168,7 @@ export default function PlayerScreen() {
                   <span>{formatTime(player.duration)}</span>
                 </div>
               </div>
-              <div className="mt-5 flex items-center gap-3">
+              <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => player.setShuffle(!player.shuffle)}
@@ -217,7 +223,7 @@ export default function PlayerScreen() {
 
         <Card>
           <div className="border-b border-[var(--border)] px-5 py-4">
-            <h2 className="font-bold">Đang chờ phát</h2>
+            <h2 className="font-medium">Đang chờ phát</h2>
             <p className="mt-1 text-sm text-[var(--fg-muted)]">
               {player.queue.length || filteredTracks.length} bài trong hàng đợi
             </p>
@@ -237,7 +243,7 @@ export default function PlayerScreen() {
                   <TrackCover track={track} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{track.title}</span>
-                    <span className="block truncate text-xs text-[var(--fg-subtle)]">{track.artist || "Unknown artist"}</span>
+                    <span className="block truncate text-xs text-[var(--fg-subtle)]">{track.artist_name || track.artist || "Chưa có nghệ sĩ"}</span>
                   </span>
                   <span className={current ? "text-[var(--brand-400)]" : "text-[var(--fg-subtle)]"}>
                     {current && player.isPlaying ? <IconPause size={15} /> : <IconPlay size={15} />}
@@ -260,7 +266,7 @@ export default function PlayerScreen() {
       <Card>
         <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
           <div>
-            <h2 className="font-bold">Thư viện đề xuất</h2>
+            <h2 className="font-medium">Thư viện đề xuất</h2>
             <p className="mt-1 text-sm text-[var(--fg-muted)]">Chọn bài hát để bắt đầu nghe.</p>
           </div>
           <Button variant="ghost" size="sm" onClick={loadTracks}>Làm mới</Button>
@@ -271,7 +277,7 @@ export default function PlayerScreen() {
               <TrackCover track={track} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{track.title}</p>
-                <p className="truncate text-xs text-[var(--fg-subtle)]">{track.artist || "Unknown artist"}</p>
+                <p className="truncate text-xs text-[var(--fg-subtle)]">{track.artist_name || track.artist || "Chưa có nghệ sĩ"}</p>
               </div>
               <PlaybackButton track={track} tracks={tracks} player={player} />
             </div>

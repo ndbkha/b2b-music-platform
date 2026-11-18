@@ -120,7 +120,7 @@ export default function CertificatesPage() {
         <Card panel className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-[var(--bg-elevated)] text-xs uppercase text-[var(--fg-subtle)]">
+              <thead className="bg-[var(--bg-elevated)] text-xs text-[var(--fg-subtle)]">
                 <tr>
                   <th scope="col" className="px-5 py-3.5 font-semibold">Chứng nhận</th>
                   <th scope="col" className="px-5 py-3.5 font-semibold">Gói bản quyền</th>

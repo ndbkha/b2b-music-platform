@@ -19,7 +19,7 @@ function KpiCard({ icon: Icon, label, value, sub, href }) {
   const body = (
     <>
       <div className="flex items-start justify-between">
-        <span className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] bg-[color-mix(in_srgb,var(--brand-500)_14%,transparent)] text-[var(--brand-400)]">
+        <span className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] bg-[var(--surface-hover)] text-[var(--fg-subtle)]">
           <Icon size={18} aria-hidden="true" />
         </span>
       </div>
@@ -57,10 +57,12 @@ export default function OverviewPage() {
       ]);
       if (cancelled) return;
       const [t, p, tm, s] = results;
-      if (t.status === "fulfilled") setTracks(t.value);
-      if (p.status === "fulfilled") setPlaylists(p.value);
-      if (tm.status === "fulfilled") setTeam(tm.value);
-      if (s.status === "fulfilled") setSubscription(s.value);
+      // Backend envelopes are {success, data}; /api/team and
+      // /api/billing/subscription do not exist yet (404 → rejected).
+      if (t.status === "fulfilled") setTracks(t.value?.data ?? []);
+      if (p.status === "fulfilled") setPlaylists(p.value?.data ?? []);
+      if (tm.status === "fulfilled") setTeam(tm.value?.data ?? []);
+      if (s.status === "fulfilled") setSubscription(s.value?.data ?? null);
       setLoading(false);
     })();
     return () => {
@@ -68,8 +70,8 @@ export default function OverviewPage() {
     };
   }, []);
 
-  const published = tracks.filter((t) => t.status === "published").length;
-  const pending = tracks.filter((t) => t.status === "pending").length;
+  const published = tracks.filter((t) => ["APPROVED", "PUBLISHED"].includes(t.status?.toUpperCase())).length;
+  const pending = tracks.filter((t) => t.status?.toUpperCase() === "PENDING").length;
   const usage = subscription?.usage;
   const storagePct =
     subscription && subscription.storage_limit_bytes
@@ -88,22 +90,25 @@ export default function OverviewPage() {
 
   return (
     <>
-      {/* Banner chào — tile lớn bo góc kiểu Spotify */}
-      <section className="relative mb-6 overflow-hidden rounded-[var(--radius-panel)] bg-gradient-to-br from-[#1e3c2a] via-[#14251c] to-black px-6 py-8 sm:px-8 sm:py-10">
-        <div className="relative z-10 max-w-2xl">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#8fe3ab]">Workspace âm thanh</p>
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Xin chào, {(user?.full_name || user?.display_name)?.split(" ")[0] || "bạn"}
+      {/* Header — surface ấm tĩnh, không gradient */}
+      <section className="card-panel relative mb-6 overflow-hidden px-6 py-8 sm:px-8 sm:py-10">
+        <div className="relative max-w-2xl">
+          <p className="mb-2 text-xs text-[var(--fg-subtle)]">
+            {new Intl.DateTimeFormat("vi-VN", { month: "long", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date())}
+          </p>
+          <h1 className="text-3xl tracking-normal text-[var(--fg)] sm:text-4xl">
+            Tổng quan
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-white/70 sm:text-base">
-            Tập trung toàn bộ thư viện, playlist và hoạt động nghe của tổ chức trong một không gian.
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--fg-muted)] sm:text-base">
+            Thư viện, playlist và hoạt động nghe của {user?.business_name?.split(" - ")[0] || "tổ chức"} trong một nơi.
           </p>
         </div>
         <Button
           as={Link}
           href="/app/uploads"
-          pill
-          className="relative z-10 mt-6 bg-white text-black hover:bg-white/90"
+          variant="primary"
+          size="md"
+          className="relative mt-6"
         >
           <IconUpload size={17} aria-hidden="true" />
           Tải lên bản nhạc
@@ -146,7 +151,7 @@ export default function OverviewPage() {
       <section className="mt-8">
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold tracking-tight">Nghe gần đây</h2>
+            <h2 className="text-xl font-medium tracking-normal">Nghe gần đây</h2>
             <p className="mt-1 text-sm text-[var(--fg-muted)]">
               {recent.length > 0
                 ? `${recent.length} bản ghi được thêm gần đây nhất`
@@ -166,7 +171,7 @@ export default function OverviewPage() {
           </div>
         ) : recent.length === 0 ? (
           <div className="rounded-[var(--radius-panel)] bg-[var(--surface)] px-6 py-16 text-center">
-            <p className="text-base font-bold">Thư viện còn trống</p>
+            <p className="text-base font-medium">Thư viện còn trống</p>
             <p className="mx-auto mt-1 max-w-sm text-sm text-[var(--fg-muted)]">
               Tải lên bản nhạc đầu tiên để bắt đầu.
             </p>
@@ -180,7 +185,7 @@ export default function OverviewPage() {
               <AlbumCard
                 key={t.id}
                 title={t.title}
-                subtitle={t.artist}
+                subtitle={t.artist_name || t.artist}
                 src={t.thumbnailUrl || t.thumbnail_url}
                 size={200}
                 onPlay={() => handlePlay(t, recent)}
@@ -193,11 +198,11 @@ export default function OverviewPage() {
       {/* Dung lượng + bước tiếp theo */}
       <div className="mt-8 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card panel className="p-5">
-          <h2 className="text-base font-bold">Dung lượng lưu trữ</h2>
+          <h2 className="text-base font-medium">Dung lượng lưu trữ</h2>
           <p className="mt-1 text-sm text-[var(--fg-muted)]">
             {usage
               ? `${(Number(usage.storage_used) / 1024 ** 3).toFixed(1)} GB đã dùng`
-              : "Đang tải…"}
+              : loading ? "Đang tải…" : "Chưa có thông tin dung lượng"}
           </p>
           <div className="mt-4">
             <UsageBar
@@ -217,7 +222,7 @@ export default function OverviewPage() {
         </Card>
 
         <Card panel className="p-5">
-          <h2 className="text-base font-bold">Các bước tiếp theo</h2>
+          <h2 className="text-base font-medium">Các bước tiếp theo</h2>
           <ol className="mt-4 space-y-1">
             {[
               ["Tải lên thư viện", "Thêm MP3/WAV/M4A để đồng nghiệp bắt đầu nghe", "/app/uploads"],
@@ -229,7 +234,7 @@ export default function OverviewPage() {
                   href={href}
                   className="flex items-start gap-3 rounded-[var(--radius-md)] p-2 transition-colors hover:bg-[var(--surface-hover)]"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-500)_16%,transparent)] text-xs font-bold text-[var(--brand-400)]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--surface-hover)] text-xs font-medium text-[var(--fg-subtle)]">
                     {i + 1}
                   </span>
                   <span className="min-w-0">

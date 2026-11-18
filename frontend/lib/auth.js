@@ -36,7 +36,7 @@ export function AuthProvider({ children }) {
     const data = await api.post(
       "/api/auth/login",
       { email, password },
-      { auth: false },
+      { auth: false, timeoutMs: 15000 },
     );
     setToken(data.data.accessToken);
     setUser(data.data.user);

@@ -2,7 +2,7 @@ const crypto = require("node:crypto");
 
 // Signs public verification links so certificate codes (short and partly
 // sequential) cannot be enumerated to harvest customer names.
-const SECRET = process.env.CERT_VERIFY_SECRET || "local-development-cert-verify-secret";
+const { certVerifySecret: SECRET } = require("../../config/secrets");
 
 // Frontend origin printed into the QR code; defaults to the CORS origin, which
 // is the frontend in every existing setup.

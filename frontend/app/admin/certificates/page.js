@@ -174,7 +174,7 @@ export default function AdminCertificatesPage() {
         <Card panel className="mb-5 border-[color-mix(in_srgb,var(--danger)_45%,transparent)] p-5">
           <form onSubmit={onRevoke} className="space-y-4">
             <div>
-              <h2 className="text-base font-bold">
+              <h2 className="text-base font-medium">
                 Thu hồi <span className="font-mono">{target.certificate_code}</span>
               </h2>
               <p className="mt-1 text-sm text-[var(--fg-muted)]">
@@ -235,7 +235,7 @@ export default function AdminCertificatesPage() {
             <table className="w-full min-w-[960px] text-sm">
               <caption className="sr-only">Danh sách Giấy chứng nhận bản quyền</caption>
               <thead>
-                <tr className="border-b border-[var(--border)] text-left text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+                <tr className="border-b border-[var(--border)] text-left text-xs font-medium text-[var(--fg-subtle)]">
                   <th scope="col" className="px-4 py-3">Chứng nhận</th>
                   <th scope="col" className="px-2 py-3">Doanh nghiệp</th>
                   <th scope="col" className="px-2 py-3">Bản nhạc</th>

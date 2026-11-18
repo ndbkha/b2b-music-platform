@@ -77,6 +77,7 @@ function NavItem({ item, active }) {
 
 /* Panel "Your Library" — item bìa tròn theo mẫu Spotify */
 function LibraryItem({ title, kind, src }) {
+  const [failedSrc, setFailedSrc] = useState(null);
   return (
     <Link
       href={kind === "Artist" ? "/app/library" : "/app/playlists"}
@@ -86,9 +87,9 @@ function LibraryItem({ title, kind, src }) {
         aria-hidden="true"
         className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--card)] text-[var(--fg-subtle)]"
       >
-        {src ? (
+        {src && src !== failedSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" />
+          <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" onError={() => setFailedSrc(src)} />
         ) : (
           <IconWaveTile />
         )}
@@ -113,13 +114,13 @@ function Sidebar({ nav, user, onLogout, libraryItems }) {
   const pathname = usePathname();
 
   return (
-    <aside className="scroll-y row-span-2 hidden flex-col gap-2 bg-black p-2 lg:flex">
+    <aside className="scroll-y row-span-2 hidden flex-col gap-2 bg-[var(--bg-elevated)] p-2 lg:flex">
       {/* Panel 1 — điều hướng */}
       <div className="rounded-[var(--radius-panel)] bg-[var(--surface)] p-3">
         <div className="mb-2 flex h-12 items-center gap-2.5 px-2">
           <Link href="/" aria-label="Về trang chủ" className="flex items-center gap-2.5">
             <IconLogo size={26} />
-            <span className="text-[15px] font-bold tracking-tight text-[var(--fg)]">B2B Music</span>
+            <span className="text-[15px] font-medium tracking-normal text-[var(--fg)]">B2B Music</span>
           </Link>
         </div>
         <nav aria-label="Điều hướng" className="space-y-1">
@@ -136,7 +137,7 @@ function Sidebar({ nav, user, onLogout, libraryItems }) {
           <div className="mb-2 flex items-center justify-between px-2">
             <div className="flex items-center gap-2 text-[var(--fg-muted)]">
               <IconLibrary size={18} aria-hidden="true" />
-              <p className="text-sm font-bold text-[var(--fg)]">Thư viện của bạn</p>
+              <p className="text-sm font-medium text-[var(--fg)]">Thư viện của bạn</p>
             </div>
             <div className="flex items-center gap-1 text-[var(--fg-subtle)]">
               <span className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-[var(--surface-hover)]">
@@ -184,7 +185,7 @@ function Topbar({ nav, user, onOpenMobileNav }) {
   useEffect(() => setMenuOpen(false), [pathname]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-[var(--topbar-h)] items-center gap-3 rounded-b-[var(--radius-panel)] border-b border-[var(--border)] bg-black/85 px-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-30 flex h-[var(--topbar-h)] items-center gap-3 rounded-b-[var(--radius-panel)] border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--bg)_85%,transparent)] px-4 backdrop-blur-md sm:px-6">
       <button
         type="button"
         onClick={onOpenMobileNav}
@@ -198,11 +199,11 @@ function Topbar({ nav, user, onOpenMobileNav }) {
 
       <div className="flex items-center gap-2 lg:hidden">
         <IconLogo size={24} aria-hidden="true" />
-        <span className="text-sm font-bold">B2B Music</span>
+        <span className="whitespace-nowrap text-sm font-medium">B2B Music</span>
       </div>
 
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-sm font-bold">{current?.label || "B2B Music"}</h2>
+        <h2 className="truncate text-sm font-medium">{current?.label || "B2B Music"}</h2>
       </div>
 
       <label className="relative hidden md:block">
@@ -279,7 +280,7 @@ function MobileNav({ open, onClose, nav }) {
       <nav aria-label="Điều hướng di động" className="scroll-y absolute inset-y-0 left-0 w-72 border-r border-[var(--border)] bg-[var(--surface)] p-3">
         <div className="mb-3 flex h-[var(--topbar-h)] items-center gap-2.5 px-2">
           <IconLogo size={26} aria-hidden="true" />
-          <span className="text-[15px] font-bold">B2B Music</span>
+          <span className="text-[15px] font-medium">B2B Music</span>
         </div>
         {nav.map((item) => {
           const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
@@ -345,7 +346,7 @@ export default function AppShell({ children, variant = "b2b", requiresPlayer = f
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-black">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)]">
         <div className="flex flex-col items-center gap-3">
           <div className="skeleton h-10 w-10 rounded-full" />
           <p className="text-sm text-[var(--fg-subtle)]">Đang tải không gian làm việc…</p>
@@ -355,11 +356,11 @@ export default function AppShell({ children, variant = "b2b", requiresPlayer = f
   }
 
   return (
-    <div className="min-h-screen bg-black text-[var(--fg)]">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
       <div className="shell">
         <Sidebar nav={nav} user={user} onLogout={logout} libraryItems={libraryItems} />
         <Topbar nav={nav} user={user} onOpenMobileNav={() => setMobileOpen(true)} />
-        <main className={`scroll-y bg-black ${requiresPlayer ? "pb-[var(--player-h)]" : ""}`}>
+        <main className={`scroll-y bg-[var(--bg)] ${requiresPlayer ? "pb-[var(--player-h)]" : ""}`}>
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
         </main>
       </div>
@@ -370,8 +371,9 @@ export default function AppShell({ children, variant = "b2b", requiresPlayer = f
 
 /* Fetch 6 track gần nhất cho panel thư viện */
 async function apiRecentTracks() {
-  const tracks = await api.get("/api/tracks");
-  return (Array.isArray(tracks) ? tracks : tracks.items || []).slice(0, 6).map((t) => ({
+  const envelope = await api.get("/api/tracks");
+  const tracks = Array.isArray(envelope) ? envelope : envelope?.data || [];
+  return tracks.slice(0, 6).map((t) => ({
     id: t.id,
     title: t.title,
     kind: "Bản ghi",

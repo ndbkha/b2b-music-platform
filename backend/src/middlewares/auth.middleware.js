@@ -1,7 +1,6 @@
 const jwt = require("jsonwebtoken");
 const UserModel = require("../models/user.model");
-
-const JWT_SECRET = process.env.JWT_SECRET || "local-development-secret";
+const { jwtSecret: JWT_SECRET } = require("../config/secrets");
 
 const normalizeRole = (rawRole) => {
     if (!rawRole || typeof rawRole !== "string") return "BUSINESS";

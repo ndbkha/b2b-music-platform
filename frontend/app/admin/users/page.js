@@ -79,7 +79,7 @@ export default function AdminUsersPage() {
             <table className="w-full text-sm">
               <caption className="sr-only">Danh sách người dùng hệ thống</caption>
               <thead>
-                <tr className="border-b border-[var(--border)] text-left text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+                <tr className="border-b border-[var(--border)] text-left text-xs font-medium text-[var(--fg-subtle)]">
                   <th scope="col" className="px-4 py-3">Người dùng</th>
                   <th scope="col" className="px-2 py-3">Tổ chức</th>
                   <th scope="col" className="px-2 py-3">Gói</th>

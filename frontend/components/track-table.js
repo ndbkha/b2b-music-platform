@@ -80,7 +80,7 @@ export default function TrackTable({
         <table className="w-full text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead>
-            <tr className="border-b border-[var(--border)] text-left text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+            <tr className="border-b border-[var(--border)] text-left text-xs font-medium text-[var(--fg-subtle)]">
               <th scope="col" className="w-10 px-4 py-3">
                 <input
                   type="checkbox"
@@ -125,7 +125,7 @@ export default function TrackTable({
                     aria-label={`Phát ${t.title}`}
                     className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
                       isCurrent(t) && isPlaying
-                        ? "bg-[var(--brand-500)] text-white"
+                        ? "bg-[var(--brand-500)] text-[var(--fg-inverse)]"
                         : "text-[var(--fg-subtle)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]"
                     }`}
                   >

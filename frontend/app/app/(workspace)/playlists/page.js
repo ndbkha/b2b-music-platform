@@ -19,13 +19,19 @@ export default function PlaylistsPage() {
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState("org");
   const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      setPlaylists(await api.get("/api/playlists"));
-    } catch {
+      const response = await api.get("/api/playlists");
+      const list = Array.isArray(response) ? response : response?.data;
+      if (!Array.isArray(list)) throw new Error("Danh sách playlist không hợp lệ.");
+      setPlaylists(list);
+    } catch (err) {
       setPlaylists([]);
+      setLoadError(err.message || "Không thể tải danh sách playlist.");
     } finally {
       setLoading(false);
     }
@@ -43,11 +49,15 @@ export default function PlaylistsPage() {
       return;
     }
     try {
-      const created = await api.post("/api/playlists", {
+      const response = await api.post("/api/playlists", {
         name: name.trim(),
         description: description.trim() || null,
         visibility,
       });
+      const created = response?.data ?? response;
+      if (!created || created.id == null || typeof created.name !== "string") {
+        throw new Error("Thông tin playlist vừa tạo không hợp lệ.");
+      }
       setPlaylists((prev) => [{ ...created, track_count: 0 }, ...prev]);
       setName("");
       setDescription("");
@@ -128,6 +138,11 @@ export default function PlaylistsPage() {
             <div key={i} className="skeleton h-40 w-full" />
           ))}
         </div>
+      ) : loadError ? (
+        <Card panel className="p-5">
+          <p role="alert" className="text-sm text-[var(--danger)]">{loadError}</p>
+          <Button variant="secondary" onClick={load} className="mt-3">Thử lại</Button>
+        </Card>
       ) : playlists.length === 0 ? (
         <Card panel>
           <EmptyState
@@ -159,7 +174,7 @@ export default function PlaylistsPage() {
                   {p.description || "Chưa có mô tả."}
                 </p>
                 <p className="mt-3 text-xs text-[var(--fg-subtle)]">
-                  {p.track_count} bản ghi · tạo bởi {p.created_by_name || "—"}
+                  {p.total_tracks ?? p.track_count ?? 0} bản ghi · tạo bởi {p.created_by_name || "—"}
                 </p>
               </div>
             );

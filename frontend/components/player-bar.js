@@ -29,7 +29,7 @@ export default function PlayerBar() {
       aria-busy={p.loading}
       role="region"
       aria-label="Bố cục trình phát nhạc"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-black px-2 pb-2 pt-2"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)] px-2 pb-2 pt-2"
       style={{ height: "var(--player-h)" }}
     >
       <div className="flex h-full items-center gap-3 rounded-[var(--radius-panel)] bg-[var(--surface)] px-3 sm:px-4">
@@ -83,7 +83,7 @@ export default function PlayerBar() {
               type="button"
               onClick={p.toggle}
               aria-label={p.isPlaying ? "Tạm dừng" : "Phát"}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--fg)] text-black transition-transform duration-[var(--dur-fast)] hover:scale-105 active:scale-95"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--fg)] text-[var(--fg-inverse)] transition-transform duration-[var(--dur-fast)] active:scale-95"
             >
               {p.isPlaying ? <IconPause size={17} aria-hidden="true" /> : <IconPlay size={17} aria-hidden="true" />}
             </button>

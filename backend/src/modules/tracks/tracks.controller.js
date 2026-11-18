@@ -25,7 +25,8 @@ const validateRequirement = (res, requiredFields) => {
     let missingFields = [];
 
     for (const [key, value] of Object.entries(requiredFields)) {
-        if (!value) {
+        // undefined/null/empty mean "not provided" — but 0 (e.g. a 0% discount) is a valid value.
+        if (value === undefined || value === null || value === "") {
             missingFields.push(key);
         }
     }
@@ -75,13 +76,15 @@ exports.updatePricingTierByAdmin = async (req, res) => {
             return sendError(res, 400, "Thiếu tierId");
         }
         
-        const { base_price, description, is_actice } = req.body;
+        // is_active is a real boolean toggle, so "provided" means !== undefined
+        // (false is a valid value: it deactivates the tier).
+        const { base_price, description, is_active } = req.body;
 
-        if (!base_price && !description && !is_actice) {
+        if (base_price === undefined && description === undefined && is_active === undefined) {
             return sendError(res, 400, `Input body không chứa thay đổi nào cho tier ${tierId}`);
         }
- 
-        const data = await TrackModel.updatePricingTierByAdmin(tierId, {basePrice: base_price, description, isActive: is_actice});
+
+        const data = await TrackModel.updatePricingTierByAdmin(tierId, {basePrice: base_price, description, isActive: is_active});
 
         return sendSuccess(res, data);
     } catch (error) {
@@ -171,6 +174,16 @@ exports.updatePricingByArtist = async (req, res) => {
         const valRes = validateRequirement(res, {tier_id, discount_percent});
         if (valRes) {
             return valRes;
+        }
+
+        // Guard the DB constraint (discount in 0–100, valid tier) so a bad
+        // value returns 400 instead of a 500 from the CHECK clause.
+        const discount = Number(discount_percent);
+        if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
+            return sendError(res, 400, "Chiết khấu phải là số trong khoảng 0-100%");
+        }
+        if (!Number.isSafeInteger(Number(tier_id))) {
+            return sendError(res, 400, "ID của hạng giá (tier_id) không hợp lệ");
         }
 
         return sendSuccess(res, await TrackModel.updatePricingByArtist(trackId, artistId, {tierId: tier_id, discountPercent: discount_percent}));

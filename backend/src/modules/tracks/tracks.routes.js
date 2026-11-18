@@ -6,7 +6,8 @@ const router = express.Router();
 
 const adminOnly = [verifyAccessToken, requireRoles("ADMIN")];
 const artistOnly = [verifyAccessToken, requireRoles("ARTIST")];
-const businessOnly = [verifyAccessToken, requireRoles("ARTIST")];
+// Only listening (licensed) businesses may record plays, not artists.
+const businessOnly = [verifyAccessToken, requireRoles("BUSINESS")];
 
 router.post('/track-play', businessOnly, TrackController.recordPlay);
 router.get('/artist/dashboard', artistOnly, TrackController.getArtistDashboard);

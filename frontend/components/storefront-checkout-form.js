@@ -168,8 +168,8 @@ export default function StorefrontCheckoutForm({ planKey }) {
             <Card panel className="overflow-hidden">
               <div className="border-b border-[var(--border)] p-5">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[color-mix(in_srgb,var(--brand-500)_16%,transparent)] text-[var(--brand-400)]"><IconShield size={20} /></span>
-                  <div><p className="text-xs font-semibold uppercase text-[var(--fg-subtle)]">Gói đã chọn</p><p className="mt-0.5 text-lg font-bold">{plan.name}</p></div>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[color-mix(in_srgb,var(--brand-500)_16%,transparent)] text-[var(--brand-500)]"><IconShield size={20} /></span>
+                  <div><p className="text-xs text-[var(--fg-subtle)]">Gói đã chọn</p><p className="mt-0.5 text-lg">{plan.name}</p></div>
                 </div>
               </div>
               <div className="space-y-4 p-5">

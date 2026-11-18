@@ -4,25 +4,25 @@
 
 @layer base {
   :root {
-    /* ── Brand ─────────────────────────────────────────────── */
-    --brand-500: #1ed760;
-    --brand-600: #1fdf64;
-    --brand-400: #7af2a0;
-    --brand-100: #d7ffe3;
+    /* ── Brand (vàng hổ phách ấm — thế giới quán cà phê VN) ── */
+    --brand-500: #d0994e;
+    --brand-600: #b57e3a;
+    --brand-400: #e2b877;
+    --brand-100: #f3e8d3;
 
-    --accent-500: #1ed760;
-    --accent-600: #1aa952;
+    --accent-500: var(--brand-500);
+    --accent-600: var(--brand-600);
 
-    /* ── Trạng thái ───────────────────────────────────────── */
-    --success: #3ddc84;
-    --warning: #f5a524;
-    --danger: #f04438;
-    --info: #38bdf8;
+    /* ── Trạng thái (tone-down để nằm trong ramp ấm) ────── */
+    --success: #4cc38a;
+    --warning: #d9a441;
+    --danger: #e5484d;
+    --info: #6fb3c4;
 
     /* ── Typography ───────────────────────────────────────── */
-    --font-sans: var(--font-sans-loaded), "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+    --font-sans: var(--font-sans-loaded, "Plus Jakarta Sans"), ui-sans-serif, system-ui, -apple-system,
       "Segoe UI", sans-serif;
-    --font-mono: var(--font-mono-loaded), "Fira Code", ui-monospace, "SF Mono", Menlo, monospace;
+    --font-mono: var(--font-mono-loaded, "Fira Code"), ui-monospace, "SF Mono", Menlo, monospace;
 
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
@@ -51,77 +51,77 @@
     --dur-base: 200ms;
     --dur-slow: 320ms;
 
-    /* ── Dark theme (mặc định — bảng màu Spotify) ─────────── */
-    --bg: #000000;
-    --bg-elevated: #000000;
-    --surface: #121212;
-    --surface-hover: #1f1f1f;
-    --surface-sunken: #0a0a0a;
-    --card: #232323;
-    --card-hover: #2a2a2a;
-    --border: #1f1f1f;
-    --border-strong: #4d4d4d;
+    /* ── Dark theme (mặc định — thế giới quán cà phê VN: warm charcoal + amber) ── */
+    --bg: #161513;
+    --bg-elevated: #12110f;
+    --surface: #1c1a18;
+    --surface-hover: #262421;
+    --surface-sunken: #12110f;
+    --card: #23201d;
+    --card-hover: #2b2825;
+    --border: #2a2824;
+    --border-strong: #45423c;
     --border-focus: var(--brand-400);
 
-    --fg: #ffffff;
-    --fg-muted: #b3b3b3;
-    --fg-subtle: #7c7c7c;
-    --fg-inverse: #000;
+    --fg: #efe9de;
+    --fg-muted: #aaa398;
+    --fg-subtle: #979084;
+    --fg-inverse: #141210;
 
-    --ring: #1ed760;
+    --ring: #d0994e;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-md: 0 8px 24px -8px rgb(0 0 0 / 0.6);
-    --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.7);
-    --chart-1: #1ed760;
-    --chart-2: #8b5cf6;
-    --chart-3: #38bdf8;
-    --chart-4: #f5a524;
-    --chart-5: #f04438;
-    --waveform: #2a3040;
+    --shadow-md: 0 8px 24px -8px rgb(0 0 0 / 0.55);
+    --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.65);
+    --chart-1: var(--brand-500);
+    --chart-2: #8a847a;
+    --chart-3: #5e5a52;
+    --chart-4: #3f3c37;
+    --chart-5: #e5484d;
+    --waveform: #3a3733;
     --waveform-played: var(--brand-500);
   }
 
   :root[data-theme="light"] {
-    --brand-500: #6340e6;
-    --brand-600: #5330cc;
-    --brand-400: #6340e6;
-    --brand-100: #ece9ff;
+    --brand-500: #a06b24;
+    --brand-600: #8a5a1c;
+    --brand-400: #965f25;
+    --brand-100: #f3e8d3;
 
-    --accent-500: #16a34a;
-    --accent-600: #15803d;
+    --accent-500: var(--brand-500);
+    --accent-600: var(--brand-600);
 
     --success: #15803d;
     --warning: #b45309;
     --danger: #b42318;
     --info: #0369a1;
 
-    --bg: #f7f8fa;
-    --bg-elevated: #ffffff;
-    --surface: #ffffff;
-    --surface-hover: #f1f3f7;
-    --surface-sunken: #eef0f4;
+    --bg: #f7f4ee;
+    --bg-elevated: #fdfbf7;
+    --surface: #fdfbf7;
+    --surface-hover: #efe9df;
+    --surface-sunken: #f0ebe1;
     --card: #ffffff;
-    --card-hover: #f4f5f8;
-    --border: #e2e6ed;
-    --border-strong: #cbd2de;
+    --card-hover: #f5f2ec;
+    --border: #e5ded2;
+    --border-strong: #cdc4b4;
     --border-focus: var(--brand-500);
 
-    --fg: #0f1319;
-    --fg-muted: #4a5364;
-    --fg-subtle: #626c7e;
+    --fg: #1f1b16;
+    --fg-muted: #5e554a;
+    --fg-subtle: #6e6559;
     --fg-inverse: #ffffff;
 
-    --ring: #6340e6;
-    --shadow-sm: 0 1px 2px rgb(15 19 25 / 0.06);
-    --shadow-md: 0 8px 24px -10px rgb(15 19 25 / 0.18);
-    --shadow-lg: 0 24px 48px -16px rgb(15 19 25 / 0.22);
-    --chart-1: #6340e6;
-    --chart-2: #16a34a;
-    --chart-3: #0284c7;
-    --chart-4: #b45309;
+    --ring: #a06b24;
+    --shadow-sm: 0 1px 2px rgb(31 27 22 / 0.06);
+    --shadow-md: 0 8px 24px -10px rgb(31 27 22 / 0.16);
+    --shadow-lg: 0 24px 48px -16px rgb(31 27 22 / 0.2);
+    --chart-1: var(--brand-500);
+    --chart-2: #7b7266;
+    --chart-3: #a89f92;
+    --chart-4: #cdc4b4;
     --chart-5: #b42318;
-    --waveform: #dfe3ea;
-    --waveform-played: #6340e6;
+    --waveform: #d8d0c2;
+    --waveform-played: var(--brand-500);
   }
 
   * {
@@ -148,8 +148,8 @@
   h4 {
     margin: 0;
     line-height: 1.2;
-    letter-spacing: -0.02em;
-    font-weight: 700;
+    letter-spacing: 0;
+    font-weight: 500;
   }
 
   p {
@@ -212,7 +212,7 @@
 
   .btn-primary {
     background: var(--brand-500);
-    color: #fff;
+    color: var(--fg-inverse);
   }
   .btn-primary:hover:not(:disabled) {
     background: var(--brand-600);
@@ -267,7 +267,7 @@
     @apply h-9 w-9 shrink-0 rounded-[var(--radius-md)] p-0;
   }
   .btn-pill {
-    @apply rounded-full;
+    @apply rounded-[var(--radius-md)];
   }
 
   /* ── Form ───────────────────────────────────────────────── */
@@ -302,7 +302,7 @@
   }
 
   .input-pill {
-    @apply rounded-full;
+    @apply rounded-[var(--radius-md)];
   }
 
   .select {
@@ -365,11 +365,20 @@
   /* ── Layout ─────────────────────────────────────────────── */
   .shell {
     @apply grid min-h-screen;
-    grid-template-columns: var(--sidebar-w) 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--topbar-h) 1fr;
     grid-template-areas:
-      "sidebar topbar"
-      "sidebar main";
+      "topbar"
+      "main";
+  }
+
+  @screen lg {
+    .shell {
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      grid-template-areas:
+        "sidebar topbar"
+        "sidebar main";
+    }
   }
 
   .scroll-y {
@@ -378,15 +387,8 @@
 
   /* ── Utility ────────────────────────────────────────────── */
   .kpi-value {
-    @apply font-mono text-3xl font-semibold tracking-tight;
+    @apply font-mono text-3xl font-medium tracking-normal;
     font-variant-numeric: tabular-nums;
-  }
-
-  .text-gradient {
-    background: linear-gradient(120deg, var(--fg), var(--brand-400));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
   }
 
   .skeleton {

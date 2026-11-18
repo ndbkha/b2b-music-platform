@@ -49,6 +49,7 @@ function LoginForm() {
       router.push(getRoleConfig(user.role).home || next);
     } catch (err) {
       setError(err.message || "Không thể đăng nhập. Vui lòng thử lại.");
+    } finally {
       setSubmitting(false);
     }
   }

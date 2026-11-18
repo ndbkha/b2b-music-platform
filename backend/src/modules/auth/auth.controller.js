@@ -5,7 +5,7 @@ const UserModel = require("../../models/user.model");
 const TokenModel = require("../../models/token.model");
 const { normalizeRole } = require("../../middlewares/auth.middleware");
 
-const JWT_SECRET = process.env.JWT_SECRET || "local-development-secret";
+const { jwtSecret: JWT_SECRET } = require("../../config/secrets");
 const ACCESS_TOKEN_EXPIRES_IN = "1h";
 const ACCESS_TOKEN_EXPIRES_SECONDS = 3600;
 const REFRESH_TOKEN_DAYS = 7;

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { IconPlay, IconPause, IconWave } from "@/components/icons";
 
 /* Hash đơn giản, SSR an toàn (không Math.random) */
@@ -21,9 +22,10 @@ function gradient(seed, size = 96) {
  * deterministic theo tên + icon sóng mờ.
  */
 export function Cover({ src, title = "", size = 96, rounded = "md", className = "" }) {
+  const [failedSrc, setFailedSrc] = useState(null);
   const radius = rounded === "full" ? "9999px" : "8px";
   const style = { width: size, height: size, borderRadius: radius };
-  if (src) {
+  if (src && src !== failedSrc) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -32,6 +34,7 @@ export function Cover({ src, title = "", size = 96, rounded = "md", className = 
         style={style}
         className={`shrink-0 object-cover ${className}`}
         loading="lazy"
+        onError={() => setFailedSrc(src)}
       />
     );
   }
@@ -68,14 +71,14 @@ export function AlbumCard({
             type="button"
             onClick={onPlay}
             aria-label={`Phát ${title}`}
-            className="absolute bottom-2 right-2 flex h-11 w-11 translate-y-1 items-center justify-center rounded-full bg-[var(--brand-500)] text-black opacity-0 shadow-lg transition-all duration-[var(--dur-base)] hover:scale-105 group-hover/card:translate-y-0 group-hover/card:opacity-100"
+            className="absolute bottom-2 right-2 flex h-11 w-11 translate-y-1 items-center justify-center rounded-full bg-[var(--brand-500)] text-[var(--fg-inverse)] opacity-0 shadow-lg transition-[transform,opacity] duration-[var(--dur-base)] group-hover/card:translate-y-0 group-hover/card:opacity-100"
           >
             <IconPlay size={20} aria-hidden="true" />
           </button>
         ) : null}
       </div>
       <div className="mt-3 min-w-0">
-        <p className="truncate text-base font-bold">{title}</p>
+        <p className="truncate text-base font-medium">{title}</p>
         {subtitle ? (
           <p className="mt-1 truncate text-xs text-[var(--fg-muted)]">{subtitle}</p>
         ) : null}
@@ -105,7 +108,7 @@ export function FloatingPlay({ onPlay, label, active = false }) {
       type="button"
       onClick={onPlay}
       aria-label={label}
-      className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-500)] text-black shadow-lg transition-transform duration-[var(--dur-fast)] hover:scale-105 active:scale-95"
+      className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-500)] text-[var(--fg-inverse)] shadow-lg transition-transform duration-[var(--dur-fast)] active:scale-95"
     >
       {active ? <IconPause size={18} /> : <IconPlay size={18} />}
     </button>

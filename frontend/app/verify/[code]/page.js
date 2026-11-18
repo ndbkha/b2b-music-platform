@@ -102,7 +102,7 @@ function VerifyResult() {
         <div className="flex items-start gap-3">
           <IconAlert size={28} className="mt-0.5 shrink-0 text-[var(--danger)]" aria-hidden="true" />
           <div className="min-w-0">
-            <h1 className="text-xl font-bold">Không xác minh được giấy chứng nhận</h1>
+            <h1 className="text-xl font-medium">Không xác minh được giấy chứng nhận</h1>
             <p className="mt-2 text-sm leading-relaxed text-[var(--fg-muted)]">
               Mã <span className="font-mono">{code || "—"}</span> không tồn tại hoặc liên kết xác minh không đúng. Hãy quét lại
               mã QR trên giấy. Nếu vẫn báo lỗi, giấy chứng nhận này có thể không do B2B Music cấp.
@@ -143,7 +143,7 @@ function VerifyResult() {
           />
         )}
         <div className="min-w-0">
-          <h1 className="text-xl font-bold">{status.title}</h1>
+          <h1 className="text-xl font-medium">{status.title}</h1>
           <p className="mt-1 text-sm text-[var(--fg-muted)]">{status.description}</p>
           <Badge tone={status.tone} className="mt-3">
             {status.badge}
@@ -187,14 +187,14 @@ function VerifyResult() {
 
 export default function VerifyCertificatePage() {
   return (
-    <div className="min-h-[100svh] bg-black text-[var(--fg)]">
+    <div className="min-h-[100svh] bg-[var(--bg)] text-[var(--fg)]">
       <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-14">
         <Link href="/" aria-label="B2B Music - Trang chủ" className="mb-8 inline-flex items-center gap-2.5">
           <IconLogo size={28} />
-          <span className="text-[15px] font-bold">B2B Music</span>
+          <span className="text-[15px] font-medium">B2B Music</span>
         </Link>
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--fg-subtle)]">
-          Xác minh Giấy chứng nhận bản quyền
+        <p className="mb-3 text-xs text-[var(--fg-subtle)]">
+          Xác minh giấy chứng nhận bản quyền
         </p>
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
           <VerifyResult />

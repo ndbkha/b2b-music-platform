@@ -26,8 +26,10 @@ export default function LibraryPage() {
       const params = new URLSearchParams();
       if (tab !== "all") params.set("status", tab);
       if (query.trim()) params.set("q", query.trim());
-      const data = await api.get(`/api/tracks?${params.toString()}`);
-      setTracks(data);
+      const response = await api.get(`/api/tracks?${params.toString()}`);
+      const list = Array.isArray(response) ? response : response?.data;
+      if (!Array.isArray(list)) throw new Error("Danh sách bài hát không hợp lệ.");
+      setTracks(list);
     } catch {
       setTracks([]);
     } finally {
