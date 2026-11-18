@@ -18,6 +18,7 @@ import {
   IconPlaylist,
   IconSearch,
   IconSettings,
+  IconShield,
   IconSun,
   IconUpload,
   IconUsers,
@@ -34,6 +35,7 @@ const CLIENT_NAV = [
   { href: "/app/library", label: "Thư viện", icon: IconLibrary },
   { href: "/app/playlists", label: "Playlist", icon: IconPlaylist },
   { href: "/app/billing", label: "Gói & thanh toán", icon: IconCreditCard },
+  { href: "/app/certificates", label: "Giấy chứng nhận", icon: IconShield },
 ];
 
 const ARTIST_NAV = [
@@ -47,6 +49,7 @@ const ADMIN_NAV = [
   { href: "/admin", label: "Tổng quan duyệt", icon: IconHome, exact: true },
   { href: "/admin/review", label: "Duyệt nội dung", icon: IconLibrary },
   { href: "/admin/users", label: "Người dùng", icon: IconUsers },
+  { href: "/admin/certificates", label: "Giấy chứng nhận", icon: IconShield },
   { href: "/admin/reports", label: "Báo cáo", icon: IconChart },
   { href: "/admin/settings", label: "Cài đặt hệ thống", icon: IconSettings },
 ];

@@ -77,6 +77,67 @@
                     ]
                 }
             ]
+        },
+        {
+            "name": "6. PDF Certificates",
+            "item": [
+                {
+                    "name": "POST Generate certificate PDF",
+                    "request": {
+                        "method": "POST",
+                        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                        "url": "{{baseUrl}}/api/certificates/generate/ORD-202611-0001"
+                    },
+                    "response": [
+                        {
+                            "name": "200 OK - PDF generated",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n  \"success\": true,\n  \"message\": \"Certificate generated successfully\",\n  \"data\": {\n    \"certificate_code\": \"CERT-202611-0001\",\n    \"order_batch_code\": \"ORD-202611-0001\",\n    \"business_name\": \"Phê La Coffee & Tea - Chi nhánh Quận 1\",\n    \"package_name\": \"Gói Bản Quyền 01 Tháng - Bản nhạc: Mưa Trên Phố Cổ (Lofi Mix)\",\n    \"valid_from\": \"2026-11-13T03:00:00.000Z\",\n    \"valid_until\": \"2026-12-13T03:00:00.000Z\",\n    \"download_url\": \"/api/certificates/download/CERT-202611-0001\"\n  }\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "GET Download certificate PDF",
+                    "request": {
+                        "method": "GET",
+                        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                        "url": "{{baseUrl}}/api/certificates/download/CERT-202611-0001"
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET Public certificate verification",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/certificates/verify/CERT-202611-0001?sig=<signature from verify_url>"
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET (ADMIN) List certificates",
+                    "request": {
+                        "method": "GET",
+                        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                        "url": "{{baseUrl}}/api/certificates?search=&status="
+                    },
+                    "response": []
+                },
+                {
+                    "name": "PATCH (ADMIN) Revoke certificate",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Payment was charged back by the bank\"\n}" },
+                        "url": "{{baseUrl}}/api/certificates/CERT-202611-0001/revoke"
+                    },
+                    "response": []
+                }
+            ]
         }
     ]
 }

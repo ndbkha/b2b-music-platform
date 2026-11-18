@@ -7,7 +7,6 @@ const swaggerUi = require("swagger-ui-express");
 const YAML = require("yamljs");
 
 const db = require("./config/db");
-const { certUploadDir } = require("./config/upload");
 
 const authRoutes = require("./modules/auth/auth.routes");
 const tracksRoutes = require("./modules/tracks/tracks.routes");
@@ -31,8 +30,6 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-
-app.use("/downloads/certificates", express.static(certUploadDir));
 
 const openapiPath = path.join(__dirname, "docs", "openapi.yaml");
 if (fs.existsSync(openapiPath)) {

@@ -18,7 +18,19 @@ exports.mockCheckout = async (req, res) => {
             return sendError(res, 400, "Phương thức thanh toán chỉ hỗ trợ MOCK_PAYMENT");
         }
 
-        const orders = await SubscriptionModel.checkoutCart(req.user, { paymentMethod });
+        const orders = (await SubscriptionModel.checkoutCart(req.user, { paymentMethod })).map((order) =>
+            order.certificate
+                ? {
+                      ...order,
+                      // Point at the authenticated certificates API instead of the
+                      // stored static path, which is no longer served publicly.
+                      certificate: {
+                          ...order.certificate,
+                          pdf_file_path: `/api/certificates/download/${order.certificate.certificate_code}`,
+                      },
+                  }
+                : order,
+        );
         const totalAmount = orders.reduce((sum, order) => sum + Number(order.total_bill_amount), 0);
 
         return res.status(201).json({
