@@ -240,7 +240,16 @@ CREATE TABLE certificates (
     valid_from TIMESTAMP WITH TIME ZONE NOT NULL,
     valid_until TIMESTAMP WITH TIME ZONE NOT NULL,
     pdf_file_path VARCHAR(500) NOT NULL,
-    issued_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    issued_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+
+    -- Thu hồi (ADMIN): vĩnh viễn; khi thu hồi, các kỳ subscription của đơn chuyển sang EXPIRED.
+    revoked_at TIMESTAMP WITH TIME ZONE,
+    revoked_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    revoked_reason TEXT,
+    CONSTRAINT chk_certificates_revocation CHECK (
+        (revoked_at IS NULL AND revoked_by IS NULL AND revoked_reason IS NULL)
+        OR (revoked_at IS NOT NULL AND revoked_reason IS NOT NULL)
+    )
 );
 
 CREATE INDEX idx_certificates_user_id ON certificates(user_id);

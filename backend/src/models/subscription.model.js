@@ -181,12 +181,14 @@ const SubscriptionModel = {
           tr.artist_name,
           tr.thumbnail_url,
           tr.duration_seconds,
-          COALESCE(
-            (SELECT s.status FROM subscriptions s 
+          c.revoked_at,
+          c.revoked_reason,
+          CASE WHEN c.revoked_at IS NOT NULL THEN 'REVOKED' ELSE COALESCE(
+            (SELECT s.status FROM subscriptions s
              WHERE s.order_batch_code = c.order_batch_code AND s.status = 'ACTIVE' LIMIT 1),
-            (SELECT s.status FROM subscriptions s 
+            (SELECT s.status FROM subscriptions s
              WHERE s.order_batch_code = c.order_batch_code ORDER BY s.month_cycle ASC LIMIT 1)
-          ) AS current_status
+          ) END AS current_status
        FROM certificates c
        JOIN tracks tr ON c.track_id = tr.id
        WHERE c.user_id = $1

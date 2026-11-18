@@ -64,6 +64,21 @@ async function request(path, { method = "GET", body, auth = true, raw = false } 
   return payload;
 }
 
+/* Tải tệp nhị phân (vd. PDF) kèm Bearer token; lỗi JSON vẫn ném ApiError như request(). */
+async function download(path) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${API_URL}${path}`, { headers });
+  if (!res.ok) {
+    const isJson = (res.headers.get("content-type") || "").includes("application/json");
+    const payload = isJson ? await res.json().catch(() => null) : null;
+    throw new ApiError(payload?.error || `Request failed (${res.status})`, res.status, payload);
+  }
+  return res.blob();
+}
+
 export const api = {
   get: (path, opts) => request(path, { ...opts, method: "GET" }),
   post: (path, body, opts) => request(path, { ...opts, method: "POST", body }),
@@ -72,6 +87,7 @@ export const api = {
   delete: (path, opts) => request(path, { ...opts, method: "DELETE" }),
   upload: (path, formData) =>
     request(path, { method: "POST", body: formData, raw: true }),
+  download,
 };
 
 export { API_URL };

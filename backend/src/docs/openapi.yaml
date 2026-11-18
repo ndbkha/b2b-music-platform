@@ -163,8 +163,69 @@ components:
                 total_amount: { type: number, example: 945000 }
                 valid_from: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
                 valid_until: { type: string, format: date-time, example: "2027-02-10T07:25:26.500Z" }
-                pdf_file_path: { type: string, example: "/downloads/certificates/CERT-202611-F09E26.pdf" }
+                pdf_file_path:
+                    type: string
+                    description: >-
+                        In the mock-checkout response this is the API download link (requires a Bearer token).
+                    example: "/api/certificates/download/CERT-202611-F09E26"
+                verify_url:
+                    type: string
+                    description: Public link to the certificate verification page (HMAC-signed).
+                    example: "http://localhost:3000/verify/CERT-202611-F09E26?sig=F6umJt2MRIqaGxf-M0l43g"
                 issued_at: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+
+        CertificateGenerateResult:
+            type: object
+            required: [certificate_code, order_batch_code, download_url]
+            properties:
+                certificate_code: { type: string, example: "CERT-202611-F09E26" }
+                order_batch_code: { type: string, example: "ORD-202611-F09E26" }
+                business_name: { type: string, example: "Phê La Coffee & Tea - Chi nhánh Quận 1" }
+                package_name: { type: string, example: "Gói Bản Quyền 03 Tháng - Bản nhạc: Chiều Thu Hà Nội" }
+                valid_from: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+                valid_until: { type: string, format: date-time, example: "2027-02-10T07:25:26.500Z" }
+                download_url: { type: string, example: "/api/certificates/download/CERT-202611-F09E26" }
+                verify_url:
+                    type: string
+                    description: Public link to the verification page (printed as the QR code on the PDF).
+                    example: "http://localhost:3000/verify/CERT-202611-F09E26?sig=F6umJt2MRIqaGxf-M0l43g"
+
+        CertificateVerification:
+            type: object
+            properties:
+                valid: { type: boolean, example: true }
+                certificate_code: { type: string, example: "CERT-202611-F09E26" }
+                business_name: { type: string, example: "Phê La Coffee & Tea - Chi nhánh Quận 1" }
+                track_title: { type: string, example: "Nắng Sớm Sài Gòn (Acoustic)" }
+                artist_name: { type: string, example: "Hoàng Dũng Indie" }
+                package_name: { type: string, example: "Gói Bản Quyền 03 Tháng - Bản nhạc: Nắng Sớm Sài Gòn (Acoustic)" }
+                total_months: { type: integer, example: 3 }
+                valid_from: { type: string, format: date-time }
+                valid_until: { type: string, format: date-time }
+                issued_at: { type: string, format: date-time }
+                revoked_at: { type: string, format: date-time, nullable: true, description: "Revocation time (the reason is not public)" }
+                status: { type: string, enum: [ACTIVE, PENDING, EXPIRED, REVOKED], example: "ACTIVE" }
+                checked_at: { type: string, format: date-time }
+
+        AdminCertificate:
+            type: object
+            properties:
+                certificate_code: { type: string, example: "CERT-202611-F09E26" }
+                order_batch_code: { type: string, example: "ORD-202611-F09E26" }
+                business_name: { type: string }
+                business_email: { type: string, format: email }
+                package_name: { type: string }
+                track_title: { type: string }
+                artist_name: { type: string }
+                total_months: { type: integer }
+                total_amount: { type: number }
+                valid_from: { type: string, format: date-time }
+                valid_until: { type: string, format: date-time }
+                issued_at: { type: string, format: date-time }
+                current_status: { type: string, enum: [ACTIVE, PENDING, EXPIRED, REVOKED] }
+                revoked_at: { type: string, format: date-time, nullable: true }
+                revoked_reason: { type: string, nullable: true }
+                revoked_by_email: { type: string, nullable: true }
 
         PaymentOrder:
             type: object
@@ -218,11 +279,10 @@ components:
                 valid_until: { type: string, format: date-time, example: "2027-02-10T07:25:26.500Z" }
                 pdf_file_path:
                     type: string
-                    nullable: true
                     description: >-
-                        Đường dẫn PDF giấy chứng nhận. Hiện luôn là null vì tính năng
-                        sinh PDF (mục 6) chưa được triển khai.
-                    example: null
+                        API link to download the certificate PDF (requires a Bearer token). The file is
+                        rendered on the first download if it does not exist yet.
+                    example: "/api/certificates/download/CERT-202611-F09E26"
                 issued_at: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
                 track_id: { type: integer, example: 2 }
                 track_title: { type: string, example: "Chiều Thu Hà Nội" }
@@ -917,33 +977,170 @@ paths:
                 "403": { $ref: "#/components/responses/Forbidden" }
 
     # ==================== 6. PDF CERTIFICATES ====================
-    /api/certificates/generate/{orderBatchCode}:
-        post:
-            tags: [6. PDF Certificates]
-            summary: Sinh file PDF Giấy chứng nhận cho đơn hàng
-            security: [{ bearerAuth: [] }]
-            parameters:
-                - in: path
-                  name: orderBatchCode
-                  required: true
-                  schema: { type: string, example: "ORD-202611-0012" }
-            responses:
-                "200":
-                    description: Đã sinh file PDF thành công
-
-    /api/certificates/download/{certificateCode}:
+    /api/certificates:
         get:
             tags: [6. PDF Certificates]
-            summary: Tải xuống file PDF Giấy chứng nhận bản quyền
+            summary: (ADMIN) List all certificates
+            description: At most 200 rows, newest first.
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: query
+                  name: search
+                  schema: { type: string, maxLength: 100 }
+                  description: Matches the certificate code, order code, business name, email or track title
+                - in: query
+                  name: status
+                  schema: { type: string, enum: [ACTIVE, PENDING, EXPIRED, REVOKED] }
+            responses:
+                "200":
+                    description: Certificate list
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean, example: true }
+                                    data:
+                                        type: array
+                                        items: { $ref: "#/components/schemas/AdminCertificate" }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+
+    /api/certificates/{certificateCode}/revoke:
+        patch:
+            tags: [6. PDF Certificates]
+            summary: (ADMIN) Revoke a certificate
+            description: >-
+                Permanent (cannot be undone). Every ACTIVE/PENDING subscription cycle of the order becomes
+                EXPIRED, so the business can no longer play the track. The PDF is re-rendered with a revoked
+                stamp and the verification page shows status REVOKED. Revoking twice returns 409.
             security: [{ bearerAuth: [] }]
             parameters:
                 - in: path
                   name: certificateCode
                   required: true
-                  schema: { type: string, example: "CERT-202611-0012" }
+                  schema: { type: string, example: "CERT-202611-F09E26" }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [reason]
+                            properties:
+                                reason: { type: string, minLength: 5, maxLength: 500, example: "Payment was charged back by the bank" }
             responses:
                 "200":
-                    description: File PDF binary stream
+                    description: Certificate revoked
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean, example: true }
+                                    message: { type: string, example: "Certificate revoked" }
+                                    data:
+                                        type: object
+                                        properties:
+                                            certificate_code: { type: string }
+                                            order_batch_code: { type: string }
+                                            status: { type: string, example: "REVOKED" }
+                                            revoked_at: { type: string, format: date-time }
+                                            revoked_reason: { type: string }
+                                            ended_subscriptions: { type: integer, example: 1 }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
+                "409": { $ref: "#/components/responses/Conflict" }
+
+    /api/certificates/generate/{orderBatchCode}:
+        post:
+            tags: [6. PDF Certificates]
+            summary: Generate (or regenerate) the certificate PDF for an order
+            description: >-
+                Fills the certificate template with the order's transaction data (business name, package,
+                validity period...), stores the PDF on the server and returns a download link. Every call
+                re-renders the file so it picks up the latest business details. Only the order owner
+                (BUSINESS) or ADMIN may call it; another business's order returns 404.
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: orderBatchCode
+                  required: true
+                  schema: { type: string, pattern: "^ORD-\d{6}-[A-Z0-9]{1,16}$", example: "ORD-202611-F09E26" }
+            responses:
+                "200":
+                    description: PDF generated
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean, example: true }
+                                    message: { type: string, example: "Certificate generated successfully" }
+                                    data: { $ref: "#/components/schemas/CertificateGenerateResult" }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
+
+    /api/certificates/download/{certificateCode}:
+        get:
+            tags: [6. PDF Certificates]
+            summary: Download the certificate PDF
+            description: >-
+                Returns the PDF as an attachment. If the file does not exist yet (e.g. an older order) it is
+                rendered on the fly. Only the order owner (BUSINESS) or ADMIN may download; another
+                business's code returns 404.
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: certificateCode
+                  required: true
+                  schema: { type: string, pattern: "^CERT-\d{6}-[A-Z0-9]{1,16}$", example: "CERT-202611-F09E26" }
+            responses:
+                "200":
+                    description: PDF binary stream
+                    content:
+                        application/pdf:
+                            schema: { type: string, format: binary }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
+
+    /api/certificates/verify/{certificateCode}:
+        get:
+            tags: [6. PDF Certificates]
+            summary: Public certificate verification (opened from the QR code)
+            description: >-
+                No login required. `sig` is an HMAC of the certificate code, printed in the QR code, so
+                certificate codes cannot be enumerated. Returns only what is needed to check the paper
+                certificate (no tax code, address or amount) plus the current status. A wrong signature, a
+                malformed code and an unknown code all return the same 404.
+            parameters:
+                - in: path
+                  name: certificateCode
+                  required: true
+                  schema: { type: string, example: "CERT-202611-F09E26" }
+                - in: query
+                  name: sig
+                  required: true
+                  schema: { type: string, pattern: "^[A-Za-z0-9_-]{22}$", example: "F6umJt2MRIqaGxf-M0l43g" }
+            responses:
+                "200":
+                    description: Certificate is valid
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean, example: true }
+                                    message: { type: string, example: "Certificate is valid" }
+                                    data: { $ref: "#/components/schemas/CertificateVerification" }
+                "404": { $ref: "#/components/responses/NotFound" }
 
     # ==================== 7. ADMIN PORTAL ====================
     /api/admin/overview:
