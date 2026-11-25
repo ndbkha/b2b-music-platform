@@ -52,6 +52,15 @@ Muốn xóa cả dữ liệu database local:
 docker compose down -v
 ```
 
+## Nội dung giấy phép sử dụng nhạc
+
+- [Báo cáo rà soát chức năng và nội dung giấy phép](docs/ra-soat-giay-phep-su-dung-nhac.md).
+- [Dự thảo giấy phép nhạc nền tại địa điểm kinh doanh](docs/giay-phep-su-dung-nhac-du-thao.md).
+
+Dự thảo còn các ô cần chốt về pháp nhân, hồ sơ quyền và phạm vi; chưa phải giấy phép đã phát hành.
+Để xuất PDF phục vụ rà soát: từ `backend/`, chạy
+`node scripts/render-license-draft.js /private/tmp/b2b-giay-phep-du-thao.pdf`.
+
 ## Quy tắc Git
 
 Không push trực tiếp vào `main`. Tạo branch (`feature/login`), push branch và mở Pull Request. Chỉ merge sau khi Dev 1 approve. Chủ repository cần bật Branch protection cho `main`, yêu cầu Pull Request và tối thiểu 1 approval, đồng thời tắt force-push và direct push.
