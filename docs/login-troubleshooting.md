@@ -122,3 +122,18 @@ Kiểm thử thực tế trên Chrome dùng bài MP3 đã upload: stream trả 2
 giải mã được thời lượng, phát, tạm dừng và tua. Kiểm thử hồi quy nằm trong
 `backend/test/audio-api.test.js`, `backend/test/track-play.test.js` và
 `frontend/test/listen-session.test.mjs`.
+
+## “Lỗi máy chủ khi lấy danh sách bản quyền”
+
+Sau khi cập nhật API chứng nhận, database cũ thiếu `revoked_at`, `revoked_by`,
+`revoked_reason`, khiến `/api/subscriptions/my-licenses` và `/api/certificates`
+trả 500. Backend development hiện kiểm tra và áp dụng migration cộng thêm trong
+transaction trước khi mở cổng. Dữ liệu tài khoản, bài hát và đơn hàng được giữ nguyên.
+
+Production chỉ kiểm tra schema và yêu cầu chạy `npm run migrate` trong `backend/`
+với `DATABASE_URL` đúng trước khi khởi động. Không chạy lại seed/init để sửa lỗi.
+Docker Compose mount file migration và cấu hình `CERTIFICATE_MIGRATION_PATH`;
+nếu dùng image/backend riêng, đặt biến này tới file SQL migration trong môi trường đó.
+
+Đã xác minh API trả 200 và Chrome hiển thị trạng thái chưa có giấy chứng nhận
+cho database local chưa có đơn hàng bản quyền.

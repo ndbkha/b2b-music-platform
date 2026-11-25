@@ -1,0 +1,37 @@
+const fs = require('node:fs/promises');
+const path = require('node:path');
+
+const migrationPath = process.env.CERTIFICATE_MIGRATION_PATH || path.resolve(
+    __dirname, '../../../db-init/migrations/2026-11-18-certificate-revocation.sql',
+);
+
+async function ensureCertificateSchema(database, { apply = false } = {}) {
+    return database.withTransaction(async client => {
+        // Multiple development processes must not apply the same DDL concurrently.
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['b2b-certificate-revocation']);
+        const result = await client.query(`SELECT
+            to_regclass('certificates') IS NOT NULL AS table_exists,
+            (SELECT COUNT(*) = 3 FROM information_schema.columns
+             WHERE table_schema = current_schema() AND table_name = 'certificates'
+               AND column_name IN ('revoked_at', 'revoked_by', 'revoked_reason'))
+            AND EXISTS (SELECT 1 FROM pg_constraint
+                WHERE conrelid = to_regclass('certificates') AND conname = 'chk_certificates_revocation') AS ready`);
+        const schema = result.rows[0];
+        if (!schema?.table_exists) throw new Error('Database is not initialized: certificates table is missing.');
+        if (schema.ready) return false;
+        if (!apply) throw new Error('Certificate database migration is required. Run npm run migrate before starting production.');
+        const sql = await fs.readFile(migrationPath, 'utf8');
+        await client.query(sql);
+        return true;
+    });
+}
+
+module.exports = { ensureCertificateSchema };
+
+if (require.main === module) {
+    const db = require('./db');
+    ensureCertificateSchema(db, { apply: true })
+        .then(changed => console.log(changed ? 'Certificate migration applied.' : 'Certificate schema is up to date.'))
+        .catch(error => { console.error('Migration failed:', error.message); process.exitCode = 1; })
+        .finally(() => db.pool.end());
+}

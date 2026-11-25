@@ -19,21 +19,20 @@ Bản nội dung đề xuất nằm tại [giay-phep-su-dung-nhac-du-thao.md](gi
 
 ## Vấn đề quan sát được và việc cần làm
 
-### 1. API danh sách local đang trả 500 — cần xác minh schema
+### 1. API danh sách local từng trả 500 — đã khắc phục schema
 
-Request thực tế sau đăng nhập admin: `GET http://localhost:8080/api/certificates` trả 500, `Server error while listing certificates`. Không suy ra rằng đang không có giấy phép từ phản hồi lỗi này.
+Lần kiểm tra đầu, `GET /api/certificates` và `/api/subscriptions/my-licenses` trả 500. Database cũ chưa có các trường thu hồi mà mã mới truy vấn. Sau khi backend áp dụng migration bổ sung, cả hai API trả HTTP 200; đã kiểm tra lại màn hình khách hàng và admin bằng Chrome, không còn lỗi JavaScript.
 
-Mã mới truy vấn `revoked_at`, `revoked_by`, `revoked_reason`; database thử nghiệm được tạo trước khi các cột này được merge. Đây là nguyên nhân nghi ngờ cần kiểm tra qua log PostgreSQL/schema. Phiên thực thi hiện bị chặn kết nối `psql` trực tiếp (`Operation not permitted`), nên chưa xác nhận được tên cột gây lỗi.
+Backend hiện kiểm tra `revoked_at`, `revoked_by`, `revoked_reason` và constraint thu hồi trước khi nhận request. Trong development, schema cũ được cập nhật bằng migration cộng thêm trong transaction. Các lần khởi động sau bỏ qua DDL nếu schema đã đủ. Production yêu cầu chạy migration tường minh; không tự cập nhật schema.
 
-Migration cộng thêm cột đã có tại `db-init/migrations/2026-11-18-certificate-revocation.sql`. Sau khi kiểm tra đúng database và sao lưu dữ liệu cần giữ, có thể chạy từ Terminal của máy:
+Migration chuẩn nằm tại `db-init/migrations/2026-11-18-certificate-revocation.sql`. Khi cần chạy chủ động với `DATABASE_URL` đã cấu hình đúng:
 
 ```sh
-cd "/Users/kkkha/tmdt b2b/b2b-music-platform"
-psql "postgresql://audio_test@127.0.0.1:55439/music_b2b_test" \
-  -v ON_ERROR_STOP=1 -f db-init/migrations/2026-11-18-certificate-revocation.sql
+cd backend
+npm run migrate
 ```
 
-Lệnh trên dành riêng cho database local đã dùng trong phiên này. Không chạy `init.sql` hoặc `npm run seed` để sửa lỗi này vì chúng xóa dữ liệu hiện có. Sau migration, kiểm tra lại API; nếu vẫn 500, lấy lỗi cụ thể trong Terminal backend trước khi thay đổi tiếp.
+Lệnh đọc cùng cấu hình kết nối như backend. Docker Compose mount migration vào backend và chỉ định `CERTIFICATE_MIGRATION_PATH`. Không chạy `init.sql` hoặc `npm run seed` để sửa lỗi này vì chúng xóa dữ liệu hiện có. Database local hiện trả danh sách rỗng vì chưa có giao dịch tạo giấy phép; upload/duyệt bài không tự tạo giấy phép cho khách hàng.
 
 ### 2. Nội dung PDF khẳng định quyền rộng hơn dữ liệu đã chứng minh
 

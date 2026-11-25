@@ -7,6 +7,7 @@ const swaggerUi = require("swagger-ui-express");
 const YAML = require("yamljs");
 
 const db = require("./config/db");
+const { ensureCertificateSchema } = require('./config/migrate');
 
 const authRoutes = require("./modules/auth/auth.routes");
 const tracksRoutes = require("./modules/tracks/tracks.routes");
@@ -57,7 +58,17 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/subscriptions", subscriptionRoutes);
 
-app.listen(port, "0.0.0.0", () => {
-    console.log(`Backend listening on http://localhost:${port}`);
-    console.log(`Swagger API Docs available at http://localhost:${port}/api-docs`);
+async function start() {
+    const migrated = await ensureCertificateSchema(db, { apply: process.env.NODE_ENV !== 'production' });
+    if (migrated) console.log('Certificate revocation schema updated; existing data preserved.');
+    app.listen(port, "0.0.0.0", () => {
+        console.log(`Backend listening on http://localhost:${port}`);
+        console.log(`Swagger API Docs available at http://localhost:${port}/api-docs`);
+    });
+}
+
+start().catch(async error => {
+    console.error('[Backend startup failed]', error.message);
+    await db.pool.end();
+    process.exitCode = 1;
 });
