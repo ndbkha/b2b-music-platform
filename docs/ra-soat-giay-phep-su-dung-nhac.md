@@ -6,7 +6,7 @@ Ngày kiểm tra: 25/11/2026. Mã nguồn: nhánh `fix/macos-swc-startup`. Datab
 
 **Chức năng PDF/QR đã có, nhưng chưa đủ dữ liệu để coi PDF hiện tại là giấy phép thương mại hoàn chỉnh.** Cần hoàn thiện hồ sơ quyền, pháp nhân cấp quyền, phạm vi, địa điểm và bằng chứng chấp thuận; thanh toán mô phỏng phải được phân biệt với thanh toán thật.
 
-Bản nội dung đề xuất nằm tại [giay-phep-su-dung-nhac-du-thao.md](giay-phep-su-dung-nhac-du-thao.md). Phạm vi nhạc nền tại một cơ sở chỉ là đề xuất để soạn bản đầu, chưa phải phạm vi đã được khách hàng/chủ thể quyền chấp thuận.
+Bản nội dung đề xuất nằm tại [giay-phep-su-dung-nhac-du-thao.md](giay-phep-su-dung-nhac-du-thao.md), đã sửa theo yêu cầu gói 10 bài khác nhau, chung thời hạn và một chứng nhận chung kèm phụ lục. Đây là nội dung đề xuất; backend hiện vẫn cấp riêng theo từng bài. Phạm vi nhạc nền tại một cơ sở chưa phải phạm vi đã được khách hàng/chủ thể quyền chấp thuận. Xem [hướng dẫn lấy chứng nhận thử](huong-dan-mua-goi-10-va-chung-nhan.md).
 
 ## Những gì hệ thống đang làm
 

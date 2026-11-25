@@ -55,7 +55,8 @@ docker compose down -v
 ## Nội dung giấy phép sử dụng nhạc
 
 - [Báo cáo rà soát chức năng và nội dung giấy phép](docs/ra-soat-giay-phep-su-dung-nhac.md).
-- [Dự thảo giấy phép nhạc nền tại địa điểm kinh doanh](docs/giay-phep-su-dung-nhac-du-thao.md).
+- [Dự thảo giấy phép gói 10 bài hát tại địa điểm kinh doanh](docs/giay-phep-su-dung-nhac-du-thao.md).
+- [Cách lấy chứng nhận thử và giới hạn của luồng mua hiện tại](docs/huong-dan-mua-goi-10-va-chung-nhan.md).
 
 Dự thảo còn các ô cần chốt về pháp nhân, hồ sơ quyền và phạm vi; chưa phải giấy phép đã phát hành.
 Để xuất PDF phục vụ rà soát: từ `backend/`, chạy

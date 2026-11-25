@@ -1,10 +1,14 @@
-# GIẤY PHÉP SỬ DỤNG NHẠC TẠI ĐỊA ĐIỂM KINH DOANH
+# GIẤY PHÉP SỬ DỤNG GÓI 10 BÀI HÁT
 
 DỰ THẢO — CHƯA PHÁT HÀNH. Các nội dung trong ngoặc vuông phải được hoàn thiện và các bên xác nhận trước khi áp dụng. Tài liệu này chưa cấp quyền sử dụng đối với bất kỳ bản nhạc nào.
 
 Số giấy phép: [MÃ GIẤY PHÉP]
 Hợp đồng/đơn hàng kèm theo: [MÃ VÀ NGÀY]
 Phiên bản điều khoản: [PHIÊN BẢN]
+Tên gói: Gói sử dụng 10 bài hát tại địa điểm kinh doanh
+Mã gói: [MÃ GÓI]; thời hạn: [SỐ CHU KỲ 30 NGÀY HOẶC NGÀY GIỜ ĐÃ THỎA THUẬN]
+
+“Mua gói” trong tài liệu này là mua quyền sử dụng có thời hạn đối với 10 bản nhạc/bản ghi đã xác định, không phải mua quyền sở hữu tác phẩm hay bản ghi.
 
 ## 1. Các bên và căn cứ cấp quyền
 
@@ -16,11 +20,13 @@ Bên A cấp quyền trong phạm vi quyền mình sở hữu hoặc được �
 
 ## 2. Đối tượng và phạm vi sử dụng
 
-Bản nhạc/bản ghi được phép sử dụng: [TÊN, MÃ BÀI, PHIÊN BẢN BẢN GHI]. Tác giả/chủ thể quyền, người biểu diễn và chủ sở hữu bản ghi được xác định tại Phụ lục 1.
+Gói gồm đúng 10 bài hát/bản ghi khác nhau được liệt kê tại Phụ lục 1, mỗi bài có mã, tên và phiên bản cụ thể. Tác giả/chủ thể quyền, người biểu diễn, chủ sở hữu bản ghi và căn cứ đại diện quyền được xác định theo từng bài. Gói không mặc nhiên bao gồm toàn bộ thư viện hoặc các bản phối/bản ghi khác của cùng một bài hát.
 
-Trong phạm vi quyền đã xác nhận tại phụ lục, Bên B được sử dụng không độc quyền bản ghi làm nhạc nền, phát qua hệ thống [TÊN NỀN TẢNG] để người có mặt trực tiếp tại địa điểm sau nghe: [TÊN CƠ SỞ, ĐỊA CHỈ ĐẦY ĐỦ]. Phạm vi lãnh thổ là địa điểm nêu trên tại Việt Nam; số địa điểm được cấp quyền: [SỐ LƯỢNG, MẶC ĐỊNH ĐỀ XUẤT: 01].
+Trong phạm vi quyền đã xác nhận tại phụ lục, Bên B được sử dụng không độc quyền 10 bản ghi làm nhạc nền, phát qua hệ thống [TÊN NỀN TẢNG] để người có mặt trực tiếp tại địa điểm sau nghe: [TÊN CƠ SỞ, ĐỊA CHỈ ĐẦY ĐỦ]. Phạm vi lãnh thổ là địa điểm nêu trên tại Việt Nam; số địa điểm được cấp quyền: [SỐ LƯỢNG, MẶC ĐỊNH ĐỀ XUẤT: 01]. Không giới hạn số lần phát trong thời hạn gói, trừ giới hạn được ghi riêng tại đơn hàng; việc ghi nhận lượt nghe của hệ thống không phải là số lần sử dụng đã mua.
 
 Mục đích sử dụng: nhạc nền trong hoạt động kinh doanh thông thường. Số thiết bị hoặc luồng đồng thời, nếu giới hạn: [GIỚI HẠN ĐÃ THỎA THUẬN]. Thêm địa điểm, thay đổi mục đích hoặc tăng phạm vi cần được xác nhận bằng phụ lục trước khi sử dụng.
+
+Danh sách 10 bài được chốt khi các bên chấp thuận đơn hàng. Không tự động đổi bài hoặc quay vòng chọn thêm bài ngoài danh sách. Việc thay thế bài do thay đổi nhu cầu hoặc không còn đủ căn cứ quyền phải được ghi nhận bằng phụ lục, nêu bài thay thế và thời điểm hiệu lực; nguyên tắc số bài trong gói vẫn là 10.
 
 ## 3. Các quyền không thuộc giấy phép này
 
@@ -32,7 +38,7 @@ Giấy phép không chuyển quyền sở hữu tác phẩm hoặc bản ghi. Qu
 
 ## 4. Thời hạn và điều kiện hiệu lực
 
-Thời gian sử dụng: từ [GIỜ, NGÀY BẮT ĐẦU] đến trước [GIỜ, NGÀY KẾT THÚC], theo múi giờ Việt Nam (UTC+7). Thời điểm kết thúc không thuộc thời hạn sử dụng. Nếu gói dùng chu kỳ 30 ngày, đơn hàng phải ghi rõ số chu kỳ và ngày giờ cụ thể.
+Toàn bộ 10 bài dùng chung thời gian: từ [GIỜ, NGÀY BẮT ĐẦU] đến trước [GIỜ, NGÀY KẾT THÚC], theo múi giờ Việt Nam (UTC+7). Thời điểm kết thúc không thuộc thời hạn sử dụng. Nếu gói dùng chu kỳ 30 ngày, đơn hàng phải ghi rõ số chu kỳ và ngày giờ cụ thể. Không tính thời hạn riêng từ lần phát đầu của từng bài.
 
 Quyền sử dụng chỉ bắt đầu khi các bên hoàn tất việc chấp thuận hợp đồng, Bên A có căn cứ cấp quyền hợp lệ và điều kiện thanh toán/kích hoạt ghi trong đơn hàng đã được đáp ứng. Không tự động gia hạn nếu chưa có thỏa thuận gia hạn và kích hoạt gói mới.
 
@@ -40,7 +46,7 @@ Hết hạn, tạm ngừng hợp lệ hoặc thu hồi theo Điều 7 thì Bên 
 
 ## 5. Giá và phương thức thanh toán
 
-Phí quyền sử dụng thuộc phạm vi đã xác nhận: [SỐ TIỀN] VNĐ; phí dịch vụ nền tảng: [SỐ TIỀN] VNĐ; thuế và khoản khác: [NỘI DUNG, SỐ TIỀN]; tổng thanh toán: [SỐ TIỀN] VNĐ. Đơn hàng phải nêu rõ khoản nào đã bao gồm hoặc chưa bao gồm tiền bản quyền.
+Giá trọn gói 10 bài cho thời hạn tại Điều 4: [GIÁ GÓI] VNĐ. Trong đó phí quyền sử dụng: [SỐ TIỀN] VNĐ; phí dịch vụ nền tảng: [SỐ TIỀN] VNĐ; thuế và khoản khác: [NỘI DUNG, SỐ TIỀN]; tổng thanh toán cuối cùng: [SỐ TIỀN] VNĐ. Giá gói phải được xác nhận trước khi mua, không tự suy ra là tổng giá lẻ hoặc một mức chiết khấu chưa thỏa thuận. Đơn hàng nêu rõ khoản nào đã bao gồm hoặc chưa bao gồm tiền bản quyền.
 
 Phương thức và hạn thanh toán: [PHƯƠNG THỨC, TÀI KHOẢN NHẬN, THỜI HẠN]; mã giao dịch đối soát: [MÃ]. Trường hợp mô phỏng hoặc thanh toán thử không được coi là chứng từ thanh toán thương mại. Chứng từ/hóa đơn được cung cấp theo giao dịch và quy định áp dụng.
 
@@ -58,7 +64,7 @@ Trường hợp dừng do lỗi của Bên A hoặc thiếu căn cứ cấp quy�
 
 ## 8. Xác minh, lưu trữ và giải quyết tranh chấp
 
-Bản xác nhận giao dịch cần thể hiện mã giấy phép, bên sử dụng, bài/bản ghi, địa điểm, phạm vi và ngày giờ hiệu lực; liên kết tới đúng phiên bản hợp đồng và phụ lục đã được chấp thuận. Mã QR phục vụ đối chiếu dữ liệu và trạng thái hiện tại, không thay cho hồ sơ quyền hoặc việc các bên chấp thuận hợp đồng.
+Mô hình đề xuất là một giấy xác nhận chung cho gói 10 bài, kèm Phụ lục 1 không tách rời. Giấy cần thể hiện mã gói, mã giấy phép, bên sử dụng, địa điểm, phạm vi và ngày giờ hiệu lực; dẫn chiếu đủ 10 mã bài/bản ghi và đúng phiên bản hợp đồng đã chấp thuận. Mã QR phục vụ đối chiếu dữ liệu và trạng thái hiện tại, không thay cho hồ sơ quyền hoặc việc các bên chấp thuận hợp đồng.
 
 Thay đổi hồ sơ tài khoản sau giao dịch không tự thay đổi thông tin đã chốt của giấy phép. Mọi sửa đổi phạm vi cần được ghi nhận thành phụ lục có ngày hiệu lực và bằng chứng chấp thuận.
 
@@ -71,7 +77,20 @@ Hình thức chấp thuận: [KÝ VĂN BẢN / PHƯƠNG THỨC ĐIỆN TỬ CỤ
 Đại diện Bên A: [HỌ TÊN, CHỨC VỤ, CHỮ KÝ/XÁC NHẬN]
 Đại diện Bên B: [HỌ TÊN, CHỨC VỤ, CHỮ KÝ/XÁC NHẬN]
 
-## Phụ lục 1 — Danh mục và hồ sơ quyền
+## Phụ lục 1 — Danh sách 10 bài hát và hồ sơ quyền
+
+01. [MÃ BÀI 01] — [TÊN BÀI, PHIÊN BẢN BẢN GHI] — [NGHỆ SĨ] — [MÃ HỒ SƠ QUYỀN]
+02. [MÃ BÀI 02] — [TÊN BÀI, PHIÊN BẢN BẢN GHI] — [NGHỆ SĨ] — [MÃ HỒ SƠ QUYỀN]
+03. [MÃ BÀI 03] — [TÊN BÀI, PHIÊN BẢN BẢN GHI] — [NGHỆ SĨ] — [MÃ HỒ SƠ QUYỀN]
+04. [MÃ BÀI 04] — [TÊN BÀI, PHIÊN BẢN BẢN GHI] — [NGHỆ SĨ] — [MÃ HỒ SƠ QUYỀN]
+05. [MÃ BÀI 05] — [TÊN BÀI, PHIÊN BẢN BẢN GHI] — [NGHỆ SĨ] — [MÃ HỒ SƠ QUYỀN]
+06. [MÃ BÀI 06] — [TÊN BÀI, PHIÊN BẢN BẢN GHI] — [NGHỆ SĨ] — [MÃ HỒ SƠ QUYỀN]
+07. [MÃ BÀI 07] — [TÊN BÀI, PHIÊN BẢN BẢN GHI] — [NGHỆ SĨ] — [MÃ HỒ SƠ QUYỀN]
+08. [MÃ BÀI 08] — [TÊN BÀI, PHIÊN BẢN BẢN GHI] — [NGHỆ SĨ] — [MÃ HỒ SƠ QUYỀN]
+09. [MÃ BÀI 09] — [TÊN BÀI, PHIÊN BẢN BẢN GHI] — [NGHỆ SĨ] — [MÃ HỒ SƠ QUYỀN]
+10. [MÃ BÀI 10] — [TÊN BÀI, PHIÊN BẢN BẢN GHI] — [NGHỆ SĨ] — [MÃ HỒ SƠ QUYỀN]
+
+Mỗi mã hồ sơ quyền dẫn chiếu đủ các trường sau cho bài tương ứng:
 
 - Tác phẩm âm nhạc: [TÊN, TÁC GIẢ, CHỦ SỞ HỮU].
 - Bản ghi âm: [MÃ BẢN GHI/ISRC NẾU CÓ, PHIÊN BẢN, CHỦ SỞ HỮU].
@@ -83,7 +102,7 @@ Hình thức chấp thuận: [KÝ VĂN BẢN / PHƯƠNG THỨC ĐIỆN TỬ CỤ
 
 ## Ghi chú rà soát — không thuộc điều khoản cấp quyền
 
-Bản soạn ngày 25/11/2026, dựa trên mô hình nền tảng hiện có và phạm vi nhạc nền tại một cơ sở được đề xuất, chưa phải điều khoản các bên đã chấp thuận. Cần người phụ trách pháp lý và chủ thể quyền kiểm tra hồ sơ, chủ thể ký và các ô còn trống trước khi dùng thương mại.
+Bản soạn ngày 25/11/2026 theo yêu cầu mua gói 10 bài hát, với phạm vi nhạc nền tại một cơ sở được đề xuất, chưa phải điều khoản các bên đã chấp thuận. Giá, thời hạn và hồ sơ quyền còn cần hoàn thiện. Backend hiện cấp riêng theo từng bài, chưa thực hiện mô hình một chứng nhận chung cho gói 10; bản dự thảo không xác nhận chức năng đó đã được triển khai. Cần rà soát pháp lý và chủ thể quyền trước khi dùng thương mại.
 
 Cơ sở đối chiếu: Luật Sở hữu trí tuệ, Điều 20, 33, 47, 48 và 49 trong văn bản hợp nhất 160/2026/VBHN-LQ-VPQH, đối chiếu phần đã có hiệu lực tại ngày soạn. Quyền đối với tác phẩm và bản ghi phải được xác định riêng; giấy xác nhận của nền tảng không phải giấy chứng nhận đăng ký quyền tác giả do cơ quan nhà nước cấp.
 
