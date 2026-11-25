@@ -1,4 +1,4 @@
-export function createListenSession(playbackId) {
+export function createListenSession(playbackId, { countPlays = true } = {}) {
   let anchor = null,
     segmentSeconds = 0,
     seconds = 0,
@@ -31,7 +31,7 @@ export function createListenSession(playbackId) {
       segmentSeconds = 0;
     },
     claim() {
-      if (seconds < 30 || pending || recorded) return false;
+      if (!countPlays || seconds < 30 || pending || recorded) return false;
       pending = true;
       return true;
     },

@@ -575,7 +575,7 @@ paths:
     /api/track-play:
         post:
             tags: [2. Tracks & Tracking]
-            summary: Ghi nhận 1 lượt nghe hợp lệ (>30s) kèm chống spam
+            summary: BUSINESS có bản quyền ghi nhận lượt nghe từ 30 giây
             security: [{ bearerAuth: [] }]
             requestBody:
                 required: true
@@ -583,13 +583,17 @@ paths:
                     application/json:
                         schema:
                             type: object
-                            required: [track_id, listened_seconds]
+                            required: [track_id]
+                            description: Gửi listened_seconds hoặc played_seconds, kiểu số từ 30 đến 86400. Nghe thử của nghệ sĩ/admin không ghi nhận.
                             properties:
                                 track_id: { type: integer, example: 1 }
                                 listened_seconds: { type: integer, minimum: 30, example: 35 }
+                                played_seconds: { type: number, minimum: 30, maximum: 86400, description: Alias do web player gửi }
             responses:
-                "201":
+                "200":
                     description: Đã ghi nhận 1 lượt nghe hợp lệ
+                "400": { description: ID hoặc thời lượng nghe không hợp lệ }
+                "403": { description: Không phải BUSINESS hoặc bản quyền không còn hiệu lực }
 
     /api/artist/tracks:
         get:
@@ -787,8 +791,8 @@ paths:
     /api/tracks/{id}/stream:
         get:
             tags: [4. Audio Storage]
-            summary: Stream MP3 cho BUSINESS có bản quyền còn hiệu lực
-            description: Chỉ stream track APPROVED có subscription ACTIVE trong thời hạn; không hỗ trợ preview.
+            summary: Stream MP3 có kiểm tra bản quyền hoặc quyền nghe thử
+            description: BUSINESS cần bài APPROVED và subscription ACTIVE trong thời hạn. ARTIST được nghe thử bài thuộc sở hữu của mình; ADMIN được nghe để kiểm duyệt, kể cả bài PENDING hoặc REJECTED. Nghe thử không ghi lượt nghe thương mại.
             security: [{ bearerAuth: [] }]
             parameters:
                 - in: path
@@ -1069,7 +1073,7 @@ paths:
                 - in: path
                   name: orderBatchCode
                   required: true
-                  schema: { type: string, pattern: "^ORD-\d{6}-[A-Z0-9]{1,16}$", example: "ORD-202611-F09E26" }
+                  schema: { type: string, pattern: '^ORD-\d{6}-[A-Z0-9]{1,16}$', example: "ORD-202611-F09E26" }
             responses:
                 "200":
                     description: PDF generated
@@ -1099,7 +1103,7 @@ paths:
                 - in: path
                   name: certificateCode
                   required: true
-                  schema: { type: string, pattern: "^CERT-\d{6}-[A-Z0-9]{1,16}$", example: "CERT-202611-F09E26" }
+                  schema: { type: string, pattern: '^CERT-\d{6}-[A-Z0-9]{1,16}$', example: "CERT-202611-F09E26" }
             responses:
                 "200":
                     description: PDF binary stream

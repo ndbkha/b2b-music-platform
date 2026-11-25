@@ -104,3 +104,21 @@ Nếu tải danh sách thất bại, giao diện hiển thị lỗi
 thay vì kết luận hàng đợi trống. Admin có nút “Làm mới” để lấy upload mới.
 
 Kiểm tra hồi quy: `cd frontend && node --test test/track-library.test.mjs`.
+
+## Có tệp MP3 nhưng trình phát báo không tải được âm thanh
+
+Đã xác minh tệp thật đọc được bằng ffprobe, nhưng API stream trả 403 cho cả
+nghệ sĩ sở hữu và admin vì route cũ chỉ cho BUSINESS. Quyền stream hiện được kiểm
+tra theo từng bài: ARTIST nghe bài của mình, ADMIN nghe để duyệt, BUSINESS chỉ
+nghe bài APPROVED khi có subscription ACTIVE với ngày hiệu lực hợp lệ.
+Nghệ sĩ khác và khách hàng chưa có bản quyền vẫn bị chặn.
+
+Phiên nghe thử của nghệ sĩ/admin không gửi `/api/player/listens` sau 30 giây.
+Backend nhận cả `played_seconds` từ web player và `listened_seconds` từ client cũ,
+kiểm tra giá trị số và quyền nghe trước khi ghi nhận. Không thay đổi trạng thái
+duyệt hay cấp bản quyền mới để khắc phục lỗi phát nhạc.
+
+Kiểm thử thực tế trên Chrome dùng bài MP3 đã upload: stream trả 206, trình duyệt
+giải mã được thời lượng, phát, tạm dừng và tua. Kiểm thử hồi quy nằm trong
+`backend/test/audio-api.test.js`, `backend/test/track-play.test.js` và
+`frontend/test/listen-session.test.mjs`.

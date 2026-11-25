@@ -25,6 +25,7 @@ const users = {
     1: { id: 1, role: "ARTIST", artist_name: "Studio", is_active: true },
     2: { id: 2, role: "BUSINESS", is_active: true },
     3: { id: 3, role: "ADMIN", is_active: true },
+    4: { id: 4, role: "ARTIST", is_active: true },
 };
 let createArgs;
 let failCreate = false;
@@ -150,17 +151,31 @@ const stream = (id, range, trackId = 42) => fetch(`${baseUrl}/api/tracks/${track
 const setLicensedTrack = () => {
     const filePath = "0fe80d54-4d08-4fe9-8960-f7a009717b3b.mp3";
     fs.writeFileSync(path.join(audioUploadDir, filePath), mp3);
-    streamedTrack = { id: 42, status: "APPROVED", file_path: filePath };
+    streamedTrack = { id: 42, artist_id: 1, status: "APPROVED", file_path: filePath };
     subscription = { user_id: 2, track_id: 42, status: "ACTIVE", start_date: new Date(Date.now() - 60000), end_date: new Date(Date.now() + 60000) };
     return filePath;
 };
 
-test("only an authenticated, licensed BUSINESS can stream an approved track", async () => {
+test("artists preview only their own tracks and admins can review pending audio", async () => {
+    const file = setLicensedTrack();
+    try {
+        subscription = null;
+        for (const status of ["PENDING", "APPROVED", "REJECTED"]) {
+            streamedTrack.status = status;
+            for (const user of [1, 3]) {
+                const response = await stream(user, "bytes=0-3");
+                assert.equal(response.status, 206);
+                assert.deepEqual(Buffer.from(await response.arrayBuffer()), mp3.subarray(0, 4));
+            }
+            assert.equal((await stream(4)).status, status === "APPROVED" ? 403 : 404);
+        }
+    } finally { fs.unlinkSync(path.join(audioUploadDir, file)); }
+});
+
+test("BUSINESS still needs an active license for an approved track", async () => {
     const file = setLicensedTrack();
     try {
         assert.equal((await stream(null)).status, 401);
-        assert.equal((await stream(1)).status, 403);
-        assert.equal((await stream(3)).status, 403);
         subscription = null;
         assert.equal((await stream(2)).status, 403);
         subscription = { user_id: 2, track_id: 42, status: "ACTIVE", start_date: new Date(Date.now() - 60000), end_date: new Date(Date.now() - 1000) };

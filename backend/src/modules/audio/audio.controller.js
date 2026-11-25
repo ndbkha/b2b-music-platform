@@ -65,16 +65,23 @@ const streamAudio = async (req, res) => {
 
     try {
         const track = await TrackModel.findById(trackId);
-        if (!track || track.status !== "APPROVED") {
+        const canPreview = req.user.role === "ADMIN" ||
+            (req.user.role === "ARTIST" && Number(track?.artist_id) === Number(req.user.id));
+        if (!track || (!canPreview && track.status !== "APPROVED")) {
             return res.status(404).json({ success: false, error: "Bài nhạc không tồn tại" });
         }
-        const license = await SubscriptionModel.findActiveSubscription(req.user.id, trackId);
-        const now = Date.now();
-        if (!license || Number(license.user_id) !== Number(req.user.id) || Number(license.track_id) !== trackId ||
-            license.status !== "ACTIVE" || new Date(license.start_date).getTime() > now ||
-            new Date(license.end_date).getTime() <= now ||
-            !Number.isFinite(new Date(license.start_date).getTime()) || !Number.isFinite(new Date(license.end_date).getTime())) {
-            return res.status(403).json({ success: false, error: "Không có bản quyền phát bài nhạc" });
+        if (!canPreview) {
+            if (req.user.role !== "BUSINESS") {
+                return res.status(403).json({ success: false, error: "Bạn chỉ được nghe thử bài nhạc của mình" });
+            }
+            const license = await SubscriptionModel.findActiveSubscription(req.user.id, trackId);
+            const now = Date.now();
+            if (!license || Number(license.user_id) !== Number(req.user.id) || Number(license.track_id) !== trackId ||
+                license.status !== "ACTIVE" || new Date(license.start_date).getTime() > now ||
+                new Date(license.end_date).getTime() <= now ||
+                !Number.isFinite(new Date(license.start_date).getTime()) || !Number.isFinite(new Date(license.end_date).getTime())) {
+                return res.status(403).json({ success: false, error: "Không có bản quyền phát bài nhạc" });
+            }
         }
 
         const filePath = resolveAudioPath(track.file_path);
@@ -97,6 +104,8 @@ const streamAudio = async (req, res) => {
             res.status(206).set("Content-Range", `bytes ${range.start}-${range.end}/${info.size}`);
         }
         res.set("Content-Type", "audio/mpeg");
+        res.set("Cache-Control", "private, no-store");
+        res.set("X-Content-Type-Options", "nosniff");
         res.set("Content-Length", range ? range.end - range.start + 1 : info.size);
         const source = fs.createReadStream(filePath, range || undefined);
         res.on("close", () => source.destroy());

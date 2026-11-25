@@ -12,6 +12,7 @@ import {
 import { useAuth } from "./auth";
 import { getToken } from "./api";
 import { createListenSession } from "./listen-session.mjs";
+import { normalizeRole } from "./roles";
 
 const PlayerContext = createContext(null);
 export function formatTime(seconds) {
@@ -80,7 +81,9 @@ export function PlayerProvider({ children }) {
       media.removeAttribute("src");
       media.load();
       activeRef.current = nextTrack;
-      sessionRef.current = createListenSession(crypto.randomUUID());
+      sessionRef.current = createListenSession(crypto.randomUUID(), {
+        countPlays: Boolean(user) && normalizeRole(user.role) === "client",
+      });
       retryAt.current = 0;
       const items = (
         nextQueue.length
@@ -131,7 +134,7 @@ export function PlayerProvider({ children }) {
         }
       }
     },
-    [stop],
+    [stop, user?.role],
   );
   const move = useCallback(
     (offset) => {

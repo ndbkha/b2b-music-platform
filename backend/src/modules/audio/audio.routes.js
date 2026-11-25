@@ -13,6 +13,6 @@ router.post("/audio/upload", verifyAccessToken, requireRoles("ARTIST"), (req, re
     });
 }, controller.uploadAudio);
 
-router.get("/tracks/:id/stream", verifyAccessToken, requireRoles("BUSINESS"), controller.streamAudio);
+router.get("/tracks/:id/stream", verifyAccessToken, requireRoles("BUSINESS", "ARTIST", "ADMIN"), controller.streamAudio);
 
 module.exports = router;

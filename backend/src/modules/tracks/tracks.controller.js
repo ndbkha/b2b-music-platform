@@ -1,6 +1,7 @@
 const TrackModel = require('../../models/track.model');
 const PlayHistoryModel = require('../../models/play-history.model');
 const PlaylistModel = require('../../models/playlist.model');
+const SubscriptionModel = require('../../models/subscription.model');
 
 const printError = (error) => {
     console.log("[Tracks Error]", error)
@@ -41,17 +42,23 @@ const validateRequirement = (res, requiredFields) => {
 exports.recordPlay = async (req, res) => {
     try {
         const userId = req.user.id;
-        const { track_id, listened_seconds } = req.body;
+        const { track_id } = req.body;
+        const listened_seconds = req.body.listened_seconds ?? req.body.played_seconds;
 
-        if (listened_seconds < 30) {
+        if (!Number.isFinite(listened_seconds) || listened_seconds < 30 || listened_seconds > 86400) {
             return sendError(res, 400, "Thời lượng nghe phải đạt tối thiểu 30 giây mới được tính là hợp lệ");
         }
 
-        if (!track_id) {
+        if (!/^[1-9]\d*$/.test(String(track_id)) || !Number.isSafeInteger(Number(track_id)) || Number(track_id) > 2147483647) {
             return sendError(res, 400, "Yêu cầu ID của bản nhạc");
         }
 
-        return sendSuccess(res, await PlayHistoryModel.recordPlay({ userId, trackId: track_id, listenedSeconds: listened_seconds }));
+        const track = await TrackModel.findById(Number(track_id));
+        if (!track || track.status !== 'APPROVED') return sendError(res, 404, 'Bài nhạc không tồn tại');
+        if (!(await SubscriptionModel.findActiveSubscription(userId, Number(track_id)))) {
+            return sendError(res, 403, 'Không có bản quyền phát bài nhạc');
+        }
+        return sendSuccess(res, await PlayHistoryModel.recordPlay({ userId, trackId: Number(track_id), listenedSeconds: Math.floor(listened_seconds) }));
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi ghi nhận lượt nghe");
