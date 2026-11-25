@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { loadLibraryTracks } from "@/lib/track-library.mjs";
 import { Button, Card, PageHeader, Tabs } from "@/components/ui";
 import TrackTable from "@/components/track-table";
 import { IconSearch, IconUpload } from "@/components/icons";
@@ -15,27 +17,26 @@ const TABS = [
 ];
 
 export default function LibraryPage() {
+  const { user } = useAuth();
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const load = useCallback(async () => {
+    if (!user) return;
     setLoading(true);
+    setError("");
     try {
-      const params = new URLSearchParams();
-      if (tab !== "all") params.set("status", tab);
-      if (query.trim()) params.set("q", query.trim());
-      const response = await api.get(`/api/tracks?${params.toString()}`);
-      const list = Array.isArray(response) ? response : response?.data;
-      if (!Array.isArray(list)) throw new Error("Danh sách bài hát không hợp lệ.");
-      setTracks(list);
-    } catch {
+      setTracks(await loadLibraryTracks({ role: user.role, status: tab, search: query }));
+    } catch (err) {
+      setError(err.message || "Không tải được thư viện nhạc.");
       setTracks([]);
     } finally {
       setLoading(false);
     }
-  }, [tab, query]);
+  }, [tab, query, user]);
 
   useEffect(() => {
     const t = setTimeout(load, query ? 250 : 0);
@@ -85,7 +86,12 @@ export default function LibraryPage() {
           </label>
         </div>
 
-        <TrackTable
+        {error ? (
+          <div role="alert" className="p-5 text-sm text-[var(--danger)]">
+            <p>{error}</p>
+            <Button onClick={load} className="mt-3">Thử lại</Button>
+          </div>
+        ) : <TrackTable
           tracks={tracks}
           loading={loading}
           showStatus
@@ -93,7 +99,7 @@ export default function LibraryPage() {
           caption="Bảng danh sách bản ghi nhạc trong thư viện"
           emptyTitle="Không có kết quả phù hợp"
           emptyDescription="Thử đổi bộ lọc hoặc từ khoá tìm kiếm."
-        />
+        />}
       </Card>
     </>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { loadPendingTracks } from "@/lib/track-library.mjs";
 import { Badge, Button, Card, PageHeader } from "@/components/ui";
 import {
   IconChart,
@@ -35,16 +36,18 @@ export default function AdminOverviewPage() {
   const [pending, setPending] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [pendingError, setPendingError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const [p, u] = await Promise.allSettled([
-        api.get("/api/admin/pending-tracks"),
+        loadPendingTracks(),
         api.get("/api/admin/users"),
       ]);
       if (cancelled) return;
       if (p.status === "fulfilled") setPending(p.value);
+      else setPendingError(p.reason?.message || "Không tải được hàng đợi duyệt.");
       if (u.status === "fulfilled") setUsers(u.value);
       setLoading(false);
     })();
@@ -66,7 +69,7 @@ export default function AdminOverviewPage() {
         <Kpi
           icon={IconCheckCircle}
           label="Chờ duyệt"
-          value={loading ? "—" : pending.length}
+          value={loading || pendingError ? "—" : pending.length}
           sub="Bản ghi cần xử lý"
           href="/admin/review"
         />
@@ -106,6 +109,8 @@ export default function AdminOverviewPage() {
                 <div key={i} className="skeleton h-12 w-full" />
               ))}
             </div>
+          ) : pendingError ? (
+            <p role="alert" className="px-5 py-10 text-sm text-[var(--danger)]">{pendingError}</p>
           ) : pending.length === 0 ? (
             <p className="px-5 py-10 text-center text-sm text-[var(--fg-muted)]">
               Hàng đợi trống — không có bản ghi nào chờ duyệt.

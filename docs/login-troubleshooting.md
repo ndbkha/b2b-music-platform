@@ -84,3 +84,23 @@ Sau khi cập nhật từ GitHub, backend cũng cần cài lại thư viện b�
 `backend/` vì các chức năng chứng nhận bổ sung `pdfkit` và `qrcode`.
 
 Tham khảo: [Next.js — SWC Failed to Load](https://nextjs.org/docs/messages/failed-loading-swc).
+
+## Upload thành công nhưng không thấy bài chờ duyệt
+
+Đã xác minh bài upload có trạng thái `PENDING` trong API của nghệ sĩ và admin.
+Nguyên nhân là giao diện dùng hợp đồng API cũ:
+
+- Thư viện nghệ sĩ gọi `/api/tracks`, vốn chỉ trả bài `APPROVED`. Đã chuyển sang
+  `/api/artist/tracks` và lọc trạng thái/từ khóa trong danh sách của nghệ sĩ.
+- Hàng đợi admin và số đếm trang tổng quan gọi `/api/admin/pending-tracks` (404).
+  Đã chuyển sang `/api/admin/tracks?status=PENDING` và đọc mảng trong `data`.
+- Thao tác duyệt cần `PATCH /api/admin/tracks/:id/status` với `APPROVED` hoặc
+  `REJECTED`, thay cho route và trạng thái cũ của giao diện.
+
+`frontend/lib/track-library.mjs` gom phần chuyển đổi `artist_name` và trạng thái
+database thành dữ liệu bảng. Cột dung lượng `BIGINT` cũng được đổi từ chuỗi thành
+số để tránh lỗi `value.toFixed is not a function` khi hiển thị bài upload.
+Nếu tải danh sách thất bại, giao diện hiển thị lỗi
+thay vì kết luận hàng đợi trống. Admin có nút “Làm mới” để lấy upload mới.
+
+Kiểm tra hồi quy: `cd frontend && node --test test/track-library.test.mjs`.

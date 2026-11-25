@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { loadPendingTracks, reviewTrack } from "@/lib/track-library.mjs";
 import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import {
   IconAlert,
@@ -16,14 +16,18 @@ export default function ReviewPage() {
   const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const { playTrack } = usePlayer();
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
+    setLoadFailed(false);
     try {
-      setPending(await api.get("/api/admin/pending-tracks"));
+      setPending(await loadPendingTracks());
     } catch (err) {
+      setLoadFailed(true);
       setError(err.message);
     } finally {
       setLoading(false);
@@ -38,10 +42,7 @@ export default function ReviewPage() {
     setBusyId(track.id);
     setError(null);
     try {
-      await api.patch(`/api/tracks/${track.id}/status`, {
-        status,
-        rejection_reason: rejectionReason || null,
-      });
+      await reviewTrack(track.id, status, rejectionReason);
       setPending((prev) => prev.filter((t) => t.id !== track.id));
     } catch (err) {
       setError(err.message);
@@ -63,6 +64,7 @@ export default function ReviewPage() {
       <PageHeader
         title="Duyệt nội dung"
         subtitle="Kiểm tra metadata và chất lượng âm thanh trước khi bản ghi vào thư viện chung."
+        action={<Button onClick={load} disabled={loading}>Làm mới</Button>}
       />
 
       {error ? (
@@ -79,6 +81,8 @@ export default function ReviewPage() {
               <div key={i} className="skeleton h-16 w-full" />
             ))}
           </div>
+        ) : loadFailed ? (
+          <p className="p-5 text-sm text-[var(--fg-muted)]">Không tải được hàng đợi. Nhấn Làm mới để thử lại.</p>
         ) : pending.length === 0 ? (
           <EmptyState
             icon={IconCheckCircle}
