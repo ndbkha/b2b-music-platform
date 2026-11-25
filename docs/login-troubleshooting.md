@@ -53,3 +53,34 @@ NEXT_DIST_DIR=.next-preview/dev-login npm run dev
 ```
 
 Tải lại trang đăng nhập bằng Cmd+Shift+R sau khi server sẵn sàng.
+
+## Next.js không khởi động do thiếu SWC trên Mac Apple Silicon
+
+Nếu `npm install` báo “up to date” nhưng `npm run dev` báo
+`Failed to load SWC binary for darwin/arm64`, kiểm tra riêng bộ biên dịch:
+
+```sh
+cd frontend
+node -e 'require("@next/swc-darwin-arm64"); console.log("SWC OK")'
+```
+
+Trường hợp đã xác minh: thư mục package tồn tại và có `package.json`, nhưng thiếu
+file `next-swc.darwin-arm64.node`. `npm install` thông thường không khôi phục
+file bị thiếu trong package đã được ghi nhận là cài xong. Cài sạch theo lockfile,
+bao gồm optional dependencies của hệ điều hành hiện tại:
+
+```sh
+npm ci --include=optional --ignore-scripts
+node -e 'require("@next/swc-darwin-arm64"); console.log("SWC OK")'
+NEXT_DIST_DIR=.next-preview/dev-login npm run dev -- --port 3000
+```
+
+`npm ci` thay lại `node_modules`, giữ nguyên phiên bản trong lockfile và không xóa
+mã nguồn hay dữ liệu database. SWC được đóng gói sẵn trong package, không cần
+chạy install script của `fsevents` để khôi phục nó. Khi terminal báo `Ready`, mở
+`http://localhost:3000/login` trong Chrome; API cần chạy riêng ở cổng 8080.
+
+Sau khi cập nhật từ GitHub, backend cũng cần cài lại thư viện bằng `npm ci` trong
+`backend/` vì các chức năng chứng nhận bổ sung `pdfkit` và `qrcode`.
+
+Tham khảo: [Next.js — SWC Failed to Load](https://nextjs.org/docs/messages/failed-loading-swc).
