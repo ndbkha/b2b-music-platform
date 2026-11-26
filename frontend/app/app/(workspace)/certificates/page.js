@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { OrderHistory } from "@/components/license-commerce";
 import { api } from "@/lib/api";
 import { Badge, Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 import { IconAlert, IconDownload, IconShield } from "@/components/icons";
@@ -82,8 +83,9 @@ export default function CertificatesPage() {
 
   return (
     <>
+      <OrderHistory />
       <PageHeader
-        title="Giấy chứng nhận"
+        title="Chứng nhận từng bài (đơn cũ)"
         subtitle="Giấy chứng nhận bản quyền sử dụng nhạc được cấp sau mỗi đơn hàng đã thanh toán."
         action={
           licenses.length ? (
@@ -113,8 +115,8 @@ export default function CertificatesPage() {
       ) : licenses.length === 0 ? (
         <EmptyState
           icon={IconShield}
-          title="Chưa có Giấy chứng nhận nào"
-          description="Sau khi thanh toán bản quyền một bản nhạc, Giấy chứng nhận sẽ xuất hiện ở đây để bạn tải về."
+          title="Chưa có chứng nhận theo đơn từng bài"
+          description="Các gói 10 bài và chứng nhận mới được hiển thị trong lịch sử gói phía trên."
         />
       ) : (
         <Card panel className="overflow-hidden">

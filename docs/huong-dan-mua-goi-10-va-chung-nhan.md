@@ -1,68 +1,42 @@
-# Gói 10 bài hát và cách lấy chứng nhận
+# Mua gói 10 bài và nhận chứng nhận
 
-Ngày kiểm tra: 25/11/2026. Dự thảo giấy phép đã đổi thành gói 10 bài khác nhau, chung thời hạn và một chứng nhận chung kèm danh mục. Đây là mô hình đề xuất; backend hiện tại vẫn cấp riêng theo từng bài.
+Cập nhật 26/11/2026: đã có luồng mua gói thật trong database, một đơn và một chứng nhận chung cho 10 bài. `/checkout` và `/workspace` đã thay luồng demo localStorage bằng API cấp phép.
 
-## Những gì đã xác minh trên bản local
+## Thao tác trên website
 
-- API catalogue hiện có 1 bài được duyệt: ID `3`.
-- `POST /api/cart` thêm từng bài cùng số chu kỳ `months` (mỗi chu kỳ 30 ngày).
-- `POST /api/payments/mock-checkout` tạo giao dịch thử, subscription và chứng nhận cho từng bài. 10 bài trong giỏ hiện tạo 10 mã đơn và 10 chứng nhận, không phải một chứng nhận bao trọn gói.
-- `/checkout` hiện là giao diện demo lưu localStorage; thao tác ở đó không tạo chứng nhận database.
-- Trang “Gói & thanh toán” chưa có luồng mua gói 10 nối với backend. Không thể chỉ bấm chọn gói trên màn hình đó để nhận chứng nhận chung.
-- Upload và duyệt bài là công việc của nghệ sĩ/admin; giấy phép thuộc tài khoản BUSINESS đã mua quyền sử dụng.
+1. Mở `http://localhost:3000/pricing`, đăng nhập bằng tài khoản doanh nghiệp.
+2. Chọn Starter (dưới 50 m², 1.500.000 VNĐ/năm), Business (50–150 m², 4.200.000 VNĐ/năm) hoặc Enterprise (trên 150 m² hoặc chuỗi, 7.200.000 VNĐ/cơ sở/năm).
+3. Nhập tên, MST, địa chỉ, diện tích thực tế. Với chuỗi, thêm mỗi cơ sở theo dạng `Địa chỉ | Diện tích` trên một dòng. Chọn đúng 10 bài đã duyệt và chấp thuận phạm vi sử dụng.
+4. Bấm **Tạo đơn chờ thanh toán**. Giá được tính trên máy chủ; đơn chưa thanh toán không có quyền phát.
+5. Admin vào **Đơn hàng cấp phép**, đối chiếu giao dịch rồi **Xác nhận thanh toán và kích hoạt**. Đây là ghi nhận thủ công, chưa tích hợp cổng thanh toán hoặc webhook ngân hàng.
+6. Doanh nghiệp mở **Giấy chứng nhận** (`/app/certificates`), bấm **Tải PDF** hoặc **Xác minh QR**. PDF gồm chứng nhận và phụ lục 10 bài/các cơ sở.
+7. Phát bài đã mua trong **Thư viện**. Gia hạn từ lịch sử gói; kỳ mới bắt đầu khi kỳ cũ hết hạn nếu còn hạn. Admin thu hồi tại **Giấy chứng nhận**; quyền mở luồng nhạc mới chấm dứt ngay.
 
-## Để có chứng nhận thử nghiệm ngay với bài đang có
+Nếu thư viện chưa đủ 10 bài được duyệt, trang thanh toán sẽ báo rõ và chưa cho tạo gói. Nghệ sĩ cần tải thêm bài có quyền phân phối, admin duyệt trước. Các bài QA dùng để kiểm thử không được thêm vào thư viện người dùng.
 
-Hướng dẫn này dùng đúng database local và tài khoản thử nghiệm đã tạo trong phiên làm việc. Đây là thanh toán mô phỏng, không thu tiền và không chứng minh đã có hồ sơ quyền thương mại.
+## Thử nghiệm không chuyển tiền
 
-1. Giữ backend ở `localhost:8080` và frontend ở `localhost:3000` đang chạy.
-2. Đăng nhập website bằng `business@example.test`, mật khẩu `test-password`.
-3. Thực hiện đoạn lệnh dưới đây trong Terminal để mua thử bài ID 3 qua API. Lệnh yêu cầu giỏ hàng trống; nếu đã có giấy phép đang hoạt động cho bài đó, mở trang chứng nhận để tải bản đã có, không mua lại.
+Chỉ trên môi trường phát triển: đặt `ENABLE_MOCK_PAYMENTS=true` trong môi trường tiến trình backend rồi khởi động lại. Khi đó checkout có nút **Xác nhận đã chuyển khoản (mô phỏng)**; PDF ghi rõ thanh toán mô phỏng. Production luôn chặn thao tác này, kể cả khi biến bị bật. Mặc định tính năng mô phỏng tắt.
 
-```sh
-node <<'NODE'
-(async () => {
-  const base = 'http://localhost:8080';
-  let token;
-  async function request(path, method = 'GET', body) {
-    const response = await fetch(base + path, {
-      method,
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-      signal: AbortSignal.timeout(30000),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return data;
-  }
-  const login = await request('/api/auth/login', 'POST', {
-    email: 'business@example.test', password: 'test-password',
-  });
-  token = login.data.accessToken;
-  const cart = await request('/api/cart');
-  if (cart.data.items.length) throw new Error('Giỏ hàng đã có bài. Kiểm tra giỏ trước khi mua thử.');
-  await request('/api/cart', 'POST', { track_id: 3, months: 1 });
-  const checkout = await request('/api/payments/mock-checkout', 'POST', { payment_method: 'MOCK_PAYMENT' });
-  console.log('Đã tạo chứng nhận thử nghiệm:', checkout.data.orders.map(order => order.certificate.certificate_code));
-  console.log('Mở http://localhost:3000/app/certificates bằng tài khoản BUSINESS rồi bấm Tải PDF.');
-})().catch(error => { console.error(error.message); process.exitCode = 1; });
-NODE
-```
+Không chạy seed/init trên database đang dùng. Backend phát triển tự áp dụng migration bổ sung, giữ dữ liệu cũ. Production chạy `npm run migrate` trước khi khởi động; thư mục migrations cần được cung cấp cho backend.
 
-4. Mở `http://localhost:3000/app/certificates`, nhấn tải lại trang. Khi chứng nhận xuất hiện, chọn **Tải PDF**; liên kết **Trang xác minh** mở thông tin từ hệ thống.
-5. Admin xem chứng nhận của khách hàng tại `http://localhost:3000/admin/certificates`.
+Chứng nhận do nền tảng phát hành theo giao dịch/phạm vi quyền đã nhận; không phải chứng nhận đăng ký quyền tác giả do cơ quan nhà nước cấp. Muốn cấp phép thương mại thực tế cần hoàn thiện hồ sơ quyền và thông tin chủ thể cấp phép trong hợp đồng.
 
-Nếu lệnh bị timeout trong bước checkout, kiểm tra danh sách chứng nhận và lịch sử trước khi gửi lại. Không chạy seed/init để tạo giấy phép vì chúng có thể xóa dữ liệu đang dùng. Đoạn lệnh trên chỉ hướng dẫn lấy một chứng nhận thử với dữ liệu sẵn có; không giả lập rằng đã mua gói 10.
+## Nghệ sĩ và đối soát
 
-## Để áp dụng đúng gói 10 bài và cấp một chứng nhận chung
+- Admin cấu hình đồng sở hữu tại `/admin/royalties`; tổng tỷ lệ phải bằng 100%. Không có cấu hình riêng thì chủ bài nhận 100% phần của bài.
+- Lượt nghe hợp lệ: hơn 30 giây liên tục, có âm thanh, phiên do máy chủ tạo. Mặc định tối đa 5 lượt/khách/bài/ngày theo giờ Việt Nam (`DAILY_PLAY_CAP=3..5`). Nghe thử của nghệ sĩ/admin không tham gia quỹ.
+- Admin chốt tháng đã kết thúc, nhập và xác nhận tỷ lệ thuế áp dụng. Không mặc định một tỷ lệ thuế cho mọi trường hợp.
+- Quỹ tối thiểu 60% tiền gói đã thu; mức phí thực tế lấy cấu hình gói và trần theo ngày thành lập `LICENSING_FOUNDED_AT` (40%, 30%, 25%). Đây là chính sách vận hành có cấu hình, không tự chứng minh tuân thủ pháp luật.
+- Phân bổ theo tỷ lệ lượt hợp lệ của từng bài, rồi theo đồng sở hữu; làm tròn bảo toàn từng VNĐ. Tiền tháng không có lượt hợp lệ được ghi `unallocated_amount`, không tự chia tùy ý.
+- Nghệ sĩ xem `/app/royalties`. Số dư chờ được cộng dồn; admin chỉ ghi nhận chi khi tổng đạt 200.000 VNĐ và có tham chiếu chuyển tiền. Thao tác ghi nhận không thực hiện chuyển khoản ngân hàng.
 
-1. Có đủ 10 bài khác nhau đã duyệt, kèm hồ sơ quyền phù hợp; không nhân bản cùng một bài để đủ số lượng.
-2. Chốt giá trọn gói, số chu kỳ/ngày giờ, doanh nghiệp và địa điểm được sử dụng; hoàn thiện các ô trong dự thảo.
-3. Bổ sung dữ liệu gói/đơn hàng gồm 10 dòng bài, snapshot giá/phạm vi và một mã chứng nhận chung. Schema `certificates` hiện trỏ tới một `track_id`, nên cần đổi mô hình trước khi làm bước này.
-4. Nối màn hình chọn gói và thanh toán với backend; kiểm tra đúng 10 bài khác nhau, cùng thời hạn, lưu bằng chứng chấp thuận điều khoản và tạo toàn bộ giao dịch trong một transaction.
-5. PDF và trang QR phải liệt kê đủ 10 bài; kiểm tra hiệu lực và thu hồi áp dụng nhất quán cho cả gói. Thanh toán thật cần đối soát riêng với luồng MOCK_PAYMENT.
+## Kiểm thử đã chạy
 
-Sau khi triển khai mô hình đó, quy trình người dùng sẽ là: **BUSINESS chọn 10 bài → xác nhận giá/phạm vi → thanh toán thành công → Giấy chứng nhận → tải một PDF kèm phụ lục 10 bài**. Hiện quy trình gói chung này chưa có trên web.
+`cd backend && npm test -- test/licensing-integration.cjs`: kiểm thử API và PostgreSQL trong schema riêng tự dọn, gồm chống trùng, cấp chứng nhận, gia hạn, giới hạn lượt nghe, đối soát và thu hồi.
+
+`node --test frontend/test/*.test.mjs`: các kiểm tra frontend, gồm nghe liên tục và tắt âm.
+
+`cd frontend && NEXT_DIST_DIR=.next-preview/licensing npm run build`: build production.
+
+`backend/scripts/test-license-browser.cjs`: Chrome với profile riêng; tạo schema và MP3 âm đơn sắc tạm, upload/duyệt 10 bài, đăng nhập qua UI, mua/xác nhận mô phỏng, tải PDF, tra QR, phát hơn 32 giây, kiểm tra đúng một lượt và thu hồi. Không dùng nhạc hay dữ liệu kinh doanh thật. Cần PostgreSQL có quyền tạo schema, ffmpeg, Chrome và Playwright có sẵn (`PLAYWRIGHT_MODULE` chỉ đường dẫn nếu cài ngoài dự án). Script dùng build ở trên và cổng 3319, tự dừng máy chủ/dọn schema khi xong.

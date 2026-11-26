@@ -111,14 +111,17 @@ export function PlayerProvider({ children }) {
         if (!token) throw new Error("Vui lòng đăng nhập để phát nhạc.");
         const response = await fetch("/api/player/session", {
           method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({track_id: nextTrack.id, count_plays: normalizeRole(user.role) === 'client'}),
           signal: AbortSignal.timeout(20000),
         });
         if (!response.ok) {
           const body = await response.json();
           throw new Error(body.error);
         }
+        const sessionData = await response.json();
         if (generation.current !== nextGeneration) return;
+        if (sessionData.playback_id) sessionRef.current = createListenSession(sessionData.playback_id, {countPlays: true});
         media.src = `/api/player/tracks/${encodeURIComponent(nextTrack.id)}/stream`;
         media.load();
         await media.play();
@@ -211,8 +214,9 @@ export function PlayerProvider({ children }) {
         signal: AbortSignal.timeout(20000),
       });
       if (!response.ok) throw new Error("tracking-failed");
-      session.finish(true);
-      if (sessionRef.current === session) setTracking("recorded");
+      const result = await response.json();
+      session.finish(result.recorded || result.capped);
+      if (sessionRef.current === session) setTracking(result.capped ? 'capped' : 'recorded');
     } catch {
       session.finish(false);
       if (sessionRef.current === session) {
@@ -296,6 +300,7 @@ export function PlayerProvider({ children }) {
     <PlayerContext.Provider value={value}>
       {children}
       <audio
+        onVolumeChange={(event) => { if (event.currentTarget.muted || event.currentTarget.volume === 0) resetAnchor(); }}
         ref={audioRef}
         preload="none"
         controlsList="nodownload noplaybackrate"

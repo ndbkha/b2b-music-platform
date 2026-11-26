@@ -20,7 +20,7 @@ export async function POST(request) {
       body.playback_id || "",
     ) ||
     !Number.isFinite(body.played_seconds) ||
-    body.played_seconds < 30 ||
+    body.played_seconds <= 30 ||
     body.played_seconds > 86400
   )
     return errorResponse("Lượt nghe chưa đạt 30 giây hợp lệ.", 400);
@@ -29,7 +29,7 @@ export async function POST(request) {
     headers.set("Content-Type", "application/json");
     headers.set("Idempotency-Key", body.playback_id);
     const upstream = await fetch(
-      `${backendUrl}${process.env.PLAYER_TRACKING_PATH || "/api/track-play"}`,
+      `${backendUrl}${process.env.PLAYER_TRACKING_PATH || "/api/v1/track-play"}`,
       {
         method: "POST",
         headers,
@@ -50,8 +50,9 @@ export async function POST(request) {
           : "Chưa ghi nhận được lượt nghe. Hệ thống sẽ thử lại.",
         upstream.status,
       );
+    const payload = await upstream.json();
     return Response.json(
-      { recorded: true },
+      { recorded: payload.data?.recorded === true, capped: payload.data?.capped === true },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {

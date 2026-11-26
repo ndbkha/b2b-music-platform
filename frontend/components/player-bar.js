@@ -55,7 +55,9 @@ export default function PlayerBar() {
                     ? "Chưa gửi được lượt nghe; sẽ thử lại."
                     : p.tracking === "recorded"
                       ? "Đã ghi nhận lượt nghe"
-                      : track.artist)}
+                      : p.tracking === "capped"
+                        ? "Đã đạt giới hạn lượt nghe hôm nay"
+                        : track.artist)}
             </p>
           </div>
           <button

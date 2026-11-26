@@ -39,6 +39,7 @@ const CLIENT_NAV = [
 ];
 
 const ARTIST_NAV = [
+  { href: "/app/royalties", label: "Tiền bản quyền", icon: IconCreditCard },
   { href: "/app", label: "Tổng quan", icon: IconHome, exact: true },
   { href: "/app/uploads", label: "Đăng tải nhạc", icon: IconUpload },
   { href: "/app/library", label: "Nhạc của tôi", icon: IconLibrary },
@@ -46,6 +47,9 @@ const ARTIST_NAV = [
 ];
 
 const ADMIN_NAV = [
+  { href: "/admin/plans", label: "Gói cấp phép", icon: IconCreditCard },
+  { href: "/admin/royalties", label: "Đối soát bản quyền", icon: IconCreditCard },
+  { href: "/admin/orders", label: "Đơn hàng cấp phép", icon: IconCreditCard },
   { href: "/admin", label: "Tổng quan duyệt", icon: IconHome, exact: true },
   { href: "/admin/review", label: "Duyệt nội dung", icon: IconLibrary },
   { href: "/admin/users", label: "Người dùng", icon: IconUsers },

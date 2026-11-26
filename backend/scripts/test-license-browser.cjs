@@ -1,0 +1,65 @@
+const root=require('node:path').resolve(__dirname,'../..');
+const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const {spawn,execFileSync}=require('node:child_process');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {Pool}=require(`${root}/backend/node_modules/pg`);
+const express=require(`${root}/backend/node_modules/express`),cors=require(`${root}/backend/node_modules/cors`),bcrypt=require(`${root}/backend/node_modules/bcryptjs`);
+const db=require(`${root}/backend/src/config/db`);
+const schema=`browser_license_${crypto.randomBytes(6).toString('hex')}`;
+let pool,server,next,browser,adminPool;
+(async()=>{
+ const uploads=await fs.mkdtemp('/private/tmp/b2b-license-browser-');
+ process.env.UPLOAD_DIR=uploads;process.env.ENABLE_MOCK_PAYMENTS='true';process.env.PUBLIC_APP_URL='http://localhost:3319';
+ adminPool=new Pool({connectionString:process.env.LICENSING_TEST_DATABASE_URL||process.env.DATABASE_URL||'postgresql://admin:password123@localhost:5432/music_b2b'});
+ await adminPool.query(`CREATE SCHEMA ${schema}`);
+ pool=new Pool({connectionString:process.env.LICENSING_TEST_DATABASE_URL||process.env.DATABASE_URL||'postgresql://admin:password123@localhost:5432/music_b2b',options:`-c search_path=${schema}`});
+ db.query=(...a)=>pool.query(...a);db.withTransaction=async fn=>{const c=await pool.connect();try{await c.query('BEGIN');const v=await fn(c);await c.query('COMMIT');return v;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}};
+ await db.query((await fs.readFile(`${root}/db-init/init.sql`,'utf8')).replace('CREATE EXTENSION IF NOT EXISTS pgcrypto;',''));
+ await require(`${root}/backend/src/config/migrate`).ensureLicensingSchema(db,{apply:true});
+ const hash=await bcrypt.hash('test-password',10);
+ await db.query("INSERT INTO users(id,email,password_hash,full_name,role) VALUES(1,'admin@example.test',$1,'QA Admin','ADMIN'),(2,'artist@example.test',$1,'QA Artist','ARTIST'),(3,'business@example.test',$1,'QA Business','BUSINESS')",[hash]);
+ await db.query("INSERT INTO pricing_tiers(tier_code,tier_name,base_price) VALUES('QA','QA',100000)");
+ const app=express();app.use(cors({origin:'http://localhost:3319',credentials:true}));app.use(express.json());
+ app.use('/api/auth',require(`${root}/backend/src/modules/auth/auth.routes`));app.use('/api/v1',require(`${root}/backend/src/modules/licensing/routes`));app.use('/api',require(`${root}/backend/src/modules/tracks/tracks.routes`));app.use('/api',require(`${root}/backend/src/modules/audio/audio.routes`));app.use('/api/certificates',require(`${root}/backend/src/modules/certificates/certificates.routes`));app.use('/api/subscriptions',require(`${root}/backend/src/modules/subscription/subscription.routes`));
+ server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});const backend=`http://127.0.0.1:${server.address().port}`;
+ const api=async(p,token,body,method=body?'POST':'GET')=>{const r=await fetch(backend+p,{method,headers:{...(token?{Authorization:`Bearer ${token}`} :{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});const v=await r.json();assert.ok(r.ok,`${p}: ${JSON.stringify(v)}`);return v;};
+ const artist=(await api('/api/auth/login',null,{email:'artist@example.test',password:'test-password'})).data.accessToken;
+ const admin=(await api('/api/auth/login',null,{email:'admin@example.test',password:'test-password'})).data.accessToken;
+ const tone=path.join(uploads,'qa-source.mp3');execFileSync(process.env.FFMPEG_BIN||'ffmpeg',['-v','error','-f','lavfi','-i','sine=frequency=440:duration=45','-c:a','libmp3lame','-q:a','7',tone]);
+ for(let i=1;i<=10;i++){
+  const form=new FormData();form.append('audio',new Blob([await fs.readFile(tone)],{type:'audio/mpeg'}),`qa-tone-${i}.mp3`);form.append('title',`QA Tone ${String(i).padStart(2,'0')}`);form.append('tier_id','1');
+  const r=await fetch(backend+'/api/audio/upload',{method:'POST',headers:{Authorization:`Bearer ${artist}`},body:form});const p=await r.json();assert.equal(r.status,201,JSON.stringify(p));await api(`/api/admin/tracks/${p.track.id}/status`,admin,{status:'APPROVED'},'PATCH');
+ }
+ next=spawn(process.execPath,[`${root}/frontend/node_modules/next/dist/bin/next`,'start','--port','3319'],{cwd:`${root}/frontend`,env:{...process.env,NODE_ENV:'production',NEXT_DIST_DIR:'.next-preview/licensing',BACKEND_URL:backend},stdio:['ignore','pipe','pipe']});let nextOutput='';next.stdout.on('data',b=>nextOutput+=b);next.stderr.on('data',b=>nextOutput+=b);
+ for(let i=0;i<60;i++){try{const r=await fetch('http://localhost:3319/pricing');if(r.ok)break;}catch{}await new Promise(r=>setTimeout(r,500));if(i===59)throw Error(nextOutput);}
+ browser=await chromium.launch({headless:true,chromiumSandbox:true,executablePath:process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined)});
+ const context=await browser.newContext({acceptDownloads:true,viewport:{width:1440,height:1000}});
+ await context.route('http://localhost:8080/**',async route=>{const url=new URL(route.request().url());const response=await route.fetch({url:backend+url.pathname+url.search});await route.fulfill({response});});
+ const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://localhost:3319/pricing');await page.getByRole('link',{name:'Chọn gói Starter'}).waitFor();await page.screenshot({path:'/private/tmp/b2b-pricing-live.png',fullPage:true});
+ await page.goto('http://localhost:3319/login');await page.getByLabel('Email công việc',{exact:true}).fill('business@example.test');await page.getByLabel('Mật khẩu',{exact:true}).fill('test-password');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.waitForURL('**/app/library');
+ await page.goto('http://localhost:3319/checkout?plan=starter');await page.getByLabel('Tên doanh nghiệp / cơ sở',{exact:true}).fill('QA Coffee 10 Songs');await page.getByLabel('Mã số thuế',{exact:true}).fill('0312345678');await page.getByLabel('Địa chỉ cơ sở',{exact:true}).fill('125 QA Street');await page.getByLabel('Diện tích sử dụng (m²)',{exact:true}).fill('35');
+ for(let i=1;i<=10;i++)await page.getByRole('checkbox',{name:new RegExp(`QA Tone ${String(i).padStart(2,'0')}`)}).check();
+ await page.getByRole('checkbox',{name:/Tôi xác nhận/}).check();await page.getByRole('button',{name:'Tạo đơn chờ thanh toán',exact:true}).click();await page.getByRole('button',{name:'Xác nhận đã chuyển khoản (mô phỏng)'}).waitFor();await page.getByRole('button',{name:'Xác nhận đã chuyển khoản (mô phỏng)'}).click();await page.getByRole('link',{name:'Tải PDF trong kho chứng nhận →'}).waitFor();
+ await page.getByRole('link',{name:'Tải PDF trong kho chứng nhận →'}).click();await page.getByRole('button',{name:'Tải PDF',exact:true}).first().waitFor();const downloadEvent=page.waitForEvent('download');await page.getByRole('button',{name:'Tải PDF',exact:true}).first().click();const download=await downloadEvent;await download.saveAs('/private/tmp/b2b-goi-10-chung-nhan-qa.pdf');await page.screenshot({path:'/private/tmp/b2b-order-certificate-live.png',fullPage:true});
+ const verifyLink=page.getByRole('link',{name:'Xác minh QR'}).first();const verifyURL=await verifyLink.getAttribute('href');const verifyPage=await context.newPage();await verifyPage.goto(verifyURL);await verifyPage.getByText('Giấy chứng nhận hợp lệ',{exact:true}).waitFor();await verifyPage.getByText('35 m² · 10 bài trong gói',{exact:true}).waitFor();await verifyPage.screenshot({path:'/private/tmp/b2b-verify-live.png',fullPage:true});
+ await page.goto('http://localhost:3319/app/library');await page.getByRole('button',{name:/Phát QA Tone 01/}).first().click();await page.waitForFunction(()=>{const a=document.querySelector('audio');return a&&!a.paused&&a.currentTime>1&&a.readyState>=3;});
+ await page.waitForFunction(()=>{const a=document.querySelector('audio');return a&&a.currentTime>32;},{},{timeout:45000});
+ await page.waitForFunction(()=>document.body.textContent.includes('Đã ghi nhận'),{},{timeout:8000}).catch(()=>{});
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM play_logs')).rows[0].n,1,'continuous playback should count once');
+ const audio=await page.locator('audio').evaluate(a=>({time:a.currentTime,paused:a.paused,error:a.error?.message||null}));await page.screenshot({path:'/private/tmp/b2b-package-playback-live.png',fullPage:true});
+ const order=(await db.query('SELECT * FROM license_orders')).rows[0];const certificate=(await db.query('SELECT * FROM certificates')).rows[0];await api(`/api/certificates/${certificate.certificate_code}/revoke`,admin,{reason:'QA completed: revoke temporary license'},'PATCH');
+ await verifyPage.reload();await verifyPage.getByText('Giấy chứng nhận đã bị thu hồi',{exact:true}).waitFor();
+ await page.goto('http://localhost:3319/login');
+ await page.getByLabel('Email công việc',{exact:true}).fill('admin@example.test');await page.getByLabel('Mật khẩu',{exact:true}).fill('test-password');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.waitForURL('**/admin');
+ await page.goto('http://localhost:3319/admin/plans');await page.getByRole('heading',{name:'Quản lý gói cấp phép',exact:true}).waitFor();
+ const planForm=page.getByRole('heading',{name:'Thêm phiên bản gói',exact:true}).locator('..').locator('form');
+ for(const [name,value] of Object.entries({code:'starter-qa',name:'QA Starter version',price:'1600000',duration_months:'12',track_limit:'10',platform_fee_bps:'4000'}))await planForm.locator(`input[name="${name}"]`).fill(value);
+ await planForm.getByRole('button',{name:'Lưu gói',exact:true}).click();await page.getByRole('status').getByText('Đã lưu gói; đơn đã tạo giữ nguyên giá và thời hạn.').waitFor();
+ assert.equal((await db.query("SELECT count(*)::int AS n FROM subscription_plans WHERE code='starter-qa'")).rows[0].n,1);
+ await page.goto('http://localhost:3319/admin/royalties');await page.getByLabel('Tháng đối soát',{exact:true}).fill('2025-01');await page.getByLabel('Khấu trừ thuế (điểm cơ bản: 100 = 1%)',{exact:true}).fill('0');await page.getByRole('checkbox',{name:'Tôi đã kiểm tra chính sách thuế áp dụng cho kỳ này.'}).check();await page.getByRole('button',{name:'Chốt đối soát',exact:true}).click();await page.getByRole('status').filter({hasText:'Đã chốt 2025-01'}).waitFor();
+ await page.screenshot({path:'/private/tmp/b2b-royalties-admin-live.png',fullPage:true});
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({result:'PASS',browser:'Chrome',songsUploaded:10,order:order.order_code,certificate:certificate.certificate_code,audio,validPlays:1,revocation:'verified',pageErrors:errors},null,2));
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
+ if(browser)await browser.close();if(next)next.kill('SIGTERM');if(server)await new Promise(r=>server.close(r));if(pool)await pool.end();if(adminPool){await adminPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);await adminPool.end();}await db.pool.end();
+});

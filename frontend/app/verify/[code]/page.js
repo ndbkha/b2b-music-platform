@@ -156,7 +156,7 @@ function VerifyResult() {
           <span className="font-mono">{certificate.certificate_code}</span>
         </Detail>
         <Detail label="Đơn vị kinh doanh">{certificate.business_name}</Detail>
-        <Detail label="Bản nhạc">{certificate.track_title}</Detail>
+        <Detail label="Phạm vi">{certificate.area_m2 ? `${certificate.area_m2} m² · ${certificate.track_count} bài trong gói` : certificate.track_title}</Detail>
         <Detail label="Nghệ sĩ">{certificate.artist_name}</Detail>
         <Detail label="Gói bản quyền">{certificate.package_name}</Detail>
         <Detail label="Thời hạn sử dụng">

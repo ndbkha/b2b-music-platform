@@ -27,3 +27,13 @@ test("licensed listening needs 30 seconds and is claimed once after success", ()
   session.finish(true);
   assert.equal(session.claim(), false);
 });
+
+test('only continuous audible listening longer than 30 seconds qualifies', () => {
+ const session=createListenSession('audible'),audio=media();
+ session.sample(audio,0);audio.currentTime=30;session.sample(audio,30000);
+ assert.equal(session.claim(),false);
+ audio.volume=0;session.sample(audio,31000);assert.equal(session.seconds,0);
+ audio.volume=1;session.sample(audio,32000);audio.currentTime=61;session.sample(audio,63000);
+ assert.equal(session.claim(),true);
+ session.finish(false);session.resetAnchor();assert.equal(session.claim(),false);
+});

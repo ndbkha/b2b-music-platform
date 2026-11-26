@@ -26,7 +26,19 @@ export async function POST(request) {
         "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
         response.status,
       );
-    const output = NextResponse.json({ ready: true });
+    let playbackId = null;
+    const body = await request.json().catch(() => null);
+    if (body?.track_id && body.count_plays === true) {
+      const started = await fetch(`${backendUrl}/api/v1/play-sessions`, {
+        method: 'POST', headers: { Authorization: authorization, 'Content-Type': 'application/json' },
+        body: JSON.stringify({track_id: body.track_id}), cache: 'no-store',
+        signal: AbortSignal.timeout(15000), redirect: 'error',
+      });
+      const payload = await started.json();
+      if (!started.ok) return errorResponse(payload.error || 'Không thể tạo phiên nghe.', started.status);
+      playbackId = payload.data.playback_id;
+    }
+    const output = NextResponse.json({ ready: true, playback_id: playbackId });
     output.cookies.set(sessionCookie, authorization.slice(7), {
       httpOnly: true,
       sameSite: "strict",

@@ -8,7 +8,7 @@ export function createListenSession(playbackId, { countPlays = true } = {}) {
     playbackId,
     sample(media, now) {
       if (
-        media.paused ||
+        media.paused || media.muted || media.volume === 0 ||
         media.seeking ||
         media.ended ||
         media.readyState < 3
@@ -29,9 +29,10 @@ export function createListenSession(playbackId, { countPlays = true } = {}) {
     resetAnchor() {
       anchor = null;
       segmentSeconds = 0;
+      seconds = 0;
     },
     claim() {
-      if (!countPlays || seconds < 30 || pending || recorded) return false;
+      if (!countPlays || seconds <= 30 || pending || recorded) return false;
       pending = true;
       return true;
     },

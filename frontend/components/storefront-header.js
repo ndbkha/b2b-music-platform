@@ -2,8 +2,8 @@ import Link from "next/link";
 import { IconLogo } from "@/components/icons";
 
 const NAV_ITEMS = [
-  { href: "/workspace", label: "Workspace", key: "workspace" },
-  { href: "/workspace/certificates", label: "Kho chứng nhận", key: "certificates" },
+  { href: "/pricing", label: "Bảng giá", key: "pricing" },
+  { href: "/app/certificates", label: "Kho chứng nhận", key: "certificates" },
 ];
 
 export default function StorefrontHeader({ active }) {

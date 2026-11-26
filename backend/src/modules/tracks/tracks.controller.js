@@ -7,10 +7,16 @@ const printError = (error) => {
     console.log("[Tracks Error]", error)
 };
 
+// Storage locations are for the stream service, never browser metadata.
+const publicTrack = (value) => {
+    if (!value || typeof value !== 'object') return value;
+    const { file_path, audio_r2_key, ...visible } = value;
+    return visible;
+};
 const sendSuccess = (res, data) => {
     return res.status(200).json({
         success: true,
-        data: data
+        data: Array.isArray(data) ? data.map(publicTrack) : publicTrack(data)
     })
 }
 
