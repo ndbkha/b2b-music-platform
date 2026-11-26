@@ -3,6 +3,7 @@ const db = require("../config/db");
 // Status of the licence behind certificate `c`: REVOKED wins; otherwise ACTIVE
 // if any cycle of the order is active, else the first cycle's status.
 const CURRENT_STATUS_SQL = `CASE WHEN c.revoked_at IS NOT NULL THEN 'REVOKED' ELSE COALESCE(
+            (SELECT CASE WHEN o.status='ACTIVE' AND o.end_date<=NOW() THEN 'EXPIRED' WHEN o.status='ACTIVE' AND o.start_date>NOW() THEN 'PENDING' ELSE o.status END FROM license_orders o WHERE o.id=c.license_order_id),
             (SELECT s.status FROM subscriptions s
              WHERE s.order_batch_code = c.order_batch_code AND s.status = 'ACTIVE' LIMIT 1),
             (SELECT s.status FROM subscriptions s
@@ -14,16 +15,20 @@ const CertificateModel = {
         const result = await db.query(
             `SELECT 
           c.*,
+          (SELECT tx.payment_method FROM transactions tx WHERE tx.license_order_id=c.license_order_id) AS payment_method,
           u.email AS business_email,
-          u.tax_code,
-          u.business_address,
+          COALESCE((SELECT o.tax_code FROM license_orders o WHERE o.id=c.license_order_id),u.tax_code) AS tax_code,
+          COALESCE((SELECT o.business_address FROM license_orders o WHERE o.id=c.license_order_id),u.business_address) AS business_address,
+          (SELECT o.area_m2 FROM license_orders o WHERE o.id=c.license_order_id) AS area_m2,
+          (SELECT o.locations FROM license_orders o WHERE o.id=c.license_order_id) AS locations,
+          (SELECT json_agg(json_build_object('title',t.title,'artist_name',t.artist_name) ORDER BY t.track_id) FROM license_order_tracks t WHERE t.license_order_id=c.license_order_id) AS tracks,
           tr.title AS track_title,
           tr.artist_name,
           tr.genre,
           tr.duration_seconds
        FROM certificates c
        JOIN users u ON c.user_id = u.id
-       JOIN tracks tr ON c.track_id = tr.id
+       LEFT JOIN tracks tr ON c.track_id = tr.id
        WHERE c.order_batch_code = $1`,
             [orderBatchCode],
         );
@@ -34,14 +39,18 @@ const CertificateModel = {
         const result = await db.query(
             `SELECT 
           c.*,
+          (SELECT tx.payment_method FROM transactions tx WHERE tx.license_order_id=c.license_order_id) AS payment_method,
           u.email AS business_email,
-          u.tax_code,
-          u.business_address,
+          COALESCE((SELECT o.tax_code FROM license_orders o WHERE o.id=c.license_order_id),u.tax_code) AS tax_code,
+          COALESCE((SELECT o.business_address FROM license_orders o WHERE o.id=c.license_order_id),u.business_address) AS business_address,
+          (SELECT o.area_m2 FROM license_orders o WHERE o.id=c.license_order_id) AS area_m2,
+          (SELECT o.locations FROM license_orders o WHERE o.id=c.license_order_id) AS locations,
+          (SELECT json_agg(json_build_object('title',t.title,'artist_name',t.artist_name) ORDER BY t.track_id) FROM license_order_tracks t WHERE t.license_order_id=c.license_order_id) AS tracks,
           tr.title AS track_title,
           tr.artist_name
        FROM certificates c
        JOIN users u ON c.user_id = u.id
-       JOIN tracks tr ON c.track_id = tr.id
+       LEFT JOIN tracks tr ON c.track_id = tr.id
        WHERE c.certificate_code = $1`,
             [certificateCode],
         );
@@ -62,11 +71,13 @@ const CertificateModel = {
           c.valid_until,
           c.issued_at,
           c.revoked_at,
+          (SELECT o.area_m2 FROM license_orders o WHERE o.id=c.license_order_id) AS area_m2,
+          (SELECT count(*) FROM license_order_tracks t WHERE t.license_order_id=c.license_order_id) AS track_count,
           tr.title AS track_title,
           tr.artist_name,
           ${CURRENT_STATUS_SQL} AS current_status
        FROM certificates c
-       JOIN tracks tr ON c.track_id = tr.id
+       LEFT JOIN tracks tr ON c.track_id = tr.id
        WHERE c.certificate_code = $1`,
             [certificateCode],
         );
@@ -100,7 +111,7 @@ const CertificateModel = {
             ${CURRENT_STATUS_SQL} AS current_status
           FROM certificates c
           JOIN users u ON c.user_id = u.id
-          JOIN tracks tr ON c.track_id = tr.id
+          LEFT JOIN tracks tr ON c.track_id = tr.id
           LEFT JOIN users rb ON c.revoked_by = rb.id
           WHERE $1::text IS NULL
              OR c.certificate_code ILIKE $1 OR c.order_batch_code ILIKE $1
@@ -139,6 +150,7 @@ const CertificateModel = {
          RETURNING certificate_code, order_batch_code, revoked_at, revoked_reason`,
                 [certificateCode, revokedBy, reason],
             );
+            await client.query("UPDATE license_orders SET status='REVOKED' WHERE order_code=$1", [current.order_batch_code]);
             const ended = await client.query(
                 `UPDATE subscriptions
          SET status = 'EXPIRED', updated_at = CURRENT_TIMESTAMP

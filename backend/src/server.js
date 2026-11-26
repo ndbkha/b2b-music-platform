@@ -7,7 +7,7 @@ const swaggerUi = require("swagger-ui-express");
 const YAML = require("yamljs");
 
 const db = require("./config/db");
-const { ensureCertificateSchema } = require('./config/migrate');
+const { ensureCertificateSchema, ensureLicensingSchema } = require('./config/migrate');
 
 const authRoutes = require("./modules/auth/auth.routes");
 const tracksRoutes = require("./modules/tracks/tracks.routes");
@@ -48,6 +48,7 @@ app.get("/health", async (_req, res) => {
     }
 });
 
+app.use("/api/v1", require("./modules/licensing/routes"));
 app.use("/api/auth", authRoutes);
 app.use("/api", tracksRoutes);
 app.use("/api/playlists", playlistsRoutes);
@@ -60,6 +61,7 @@ app.use("/api/subscriptions", subscriptionRoutes);
 
 async function start() {
     const migrated = await ensureCertificateSchema(db, { apply: process.env.NODE_ENV !== 'production' });
+    await ensureLicensingSchema(db, { apply: process.env.NODE_ENV !== 'production' });
     if (migrated) console.log('Certificate revocation schema updated; existing data preserved.');
     app.listen(port, "0.0.0.0", () => {
         console.log(`Backend listening on http://localhost:${port}`);

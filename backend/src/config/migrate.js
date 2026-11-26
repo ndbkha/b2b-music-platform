@@ -26,12 +26,25 @@ async function ensureCertificateSchema(database, { apply = false } = {}) {
     });
 }
 
-module.exports = { ensureCertificateSchema };
+async function ensureLicensingSchema(database, { apply = false } = {}) {
+    return database.withTransaction(async client => {
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['b2b-license-plans-v1']);
+        const result = await client.query("SELECT to_regclass('license_orders') IS NOT NULL AS ready");
+        if (result.rows[0]?.ready) return false;
+        if (!apply) throw new Error('License plan migration required. Run npm run migrate.');
+        await client.query(await fs.readFile(path.join(path.dirname(migrationPath), '2026-11-25-license-plans.sql'), 'utf8'));
+        return true;
+    });
+}
+module.exports = { ensureCertificateSchema, ensureLicensingSchema };
 
 if (require.main === module) {
     const db = require('./db');
-    ensureCertificateSchema(db, { apply: true })
-        .then(changed => console.log(changed ? 'Certificate migration applied.' : 'Certificate schema is up to date.'))
+    (async () => [
+        await ensureCertificateSchema(db, { apply: true }),
+        await ensureLicensingSchema(db, { apply: true }),
+    ])()
+        .then(changes => console.log(changes.some(Boolean) ? 'Database migrations applied; existing data preserved.' : 'Database schemas are up to date.'))
         .catch(error => { console.error('Migration failed:', error.message); process.exitCode = 1; })
         .finally(() => db.pool.end());
 }

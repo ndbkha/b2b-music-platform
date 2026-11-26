@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const fsPromises = require("node:fs/promises");
 const TrackModel = require("../../models/track.model");
 const SubscriptionModel = require("../../models/subscription.model");
+const PackageOrders = require("../licensing/orders");
 const { inspectMp3, resolveAudioPath, removeAudio } = require("./audio-file");
 const { parseRange } = require("./range");
 
@@ -76,10 +77,10 @@ const streamAudio = async (req, res) => {
             }
             const license = await SubscriptionModel.findActiveSubscription(req.user.id, trackId);
             const now = Date.now();
-            if (!license || Number(license.user_id) !== Number(req.user.id) || Number(license.track_id) !== trackId ||
-                license.status !== "ACTIVE" || new Date(license.start_date).getTime() > now ||
-                new Date(license.end_date).getTime() <= now ||
-                !Number.isFinite(new Date(license.start_date).getTime()) || !Number.isFinite(new Date(license.end_date).getTime())) {
+            const validLegacyLicense = license && Number(license.user_id) === Number(req.user.id) &&
+                Number(license.track_id) === trackId && license.status === "ACTIVE" &&
+                new Date(license.start_date).getTime() <= now && new Date(license.end_date).getTime() > now;
+            if (!validLegacyLicense && !(await PackageOrders.hasAccess(req.user.id, trackId))) {
                 return res.status(403).json({ success: false, error: "Không có bản quyền phát bài nhạc" });
             }
         }

@@ -113,6 +113,9 @@ exports.verify = async (req, res) => {
             message: "Certificate is valid",
             data: {
                 valid: true,
+                is_active: certificate.current_status === "ACTIVE",
+                area_m2: certificate.area_m2,
+                track_count: certificate.track_count,
                 certificate_code: certificate.certificate_code,
                 business_name: certificate.business_name,
                 track_title: certificate.track_title,

@@ -201,6 +201,68 @@ const drawCertificate = (doc, cert, qrPng) => {
     if (cert.revoked_at) drawRevokedStamp(doc, cert);
 };
 
+const drawPackageCertificate = (doc, cert, qrPng) => {
+    const brown = '#5D4037', cream = '#FBF9F6';
+    const frame = () => {
+        doc.rect(0,0,doc.page.width,doc.page.height).fill(cream);
+        doc.rect(26,26,doc.page.width-52,doc.page.height-52).lineWidth(2).stroke(brown);
+        doc.fillColor(brown).font('Bold').fontSize(11);
+        write(doc,'B2B MUSIC PLATFORM · CẤP PHÉP THEO GÓI',52,48,{width:730});
+    };
+    frame();
+    doc.font('Bold').fontSize(27);
+    write(doc,'GIẤY CHỨNG NHẬN SỬ DỤNG NHẠC',52,86,{width:730});
+    doc.font('Regular').fontSize(11);
+    write(doc,`Số: ${cert.certificate_code}`,52,128,{width:730});
+    let detailY=165;
+    const detailRows=[
+        ['Đơn vị sử dụng',textOrDash(cert.business_name)],
+        ['Mã số thuế',textOrDash(cert.tax_code)],
+        ['Địa chỉ đăng ký',textOrDash(cert.business_address)],
+        ['Gói / phạm vi',`${cert.package_name} · ${cert.area_m2} m² · ${(cert.locations || []).length} cơ sở`],
+        ['Hiệu lực',`${formatDate(cert.valid_from)} – ${formatDate(cert.valid_until)}`],
+        ['Giá trị / đơn',`${formatMoney(cert.total_amount)} · ${cert.order_batch_code}`],
+    ];
+    for(const detail of detailRows){
+        doc.font('Bold').fontSize(11);
+        const needed=Math.max(21,doc.heightOfString(detail[1],{width:560})+7);
+        if(detailY+needed>405){
+            drawVerificationQr(doc,qrPng);
+            if(cert.revoked_at)drawRevokedStamp(doc,cert);
+            doc.addPage();frame();detailY=90;
+        }
+        detailY=drawDetailRows(doc,[detail],{x:52,y:detailY,labelWidth:140,valueWidth:560});
+    }
+    if(detailY>365){
+        drawVerificationQr(doc,qrPng);
+        if(cert.revoked_at)drawRevokedStamp(doc,cert);
+        doc.addPage();frame();
+    }
+    doc.font('Regular').fontSize(10).fillColor(brown);
+    write(doc,'Phạm vi: phát nhạc nền tại các cơ sở và các bài ghi trong phụ lục. Không bao gồm đồng bộ quảng cáo, phân phối lại hoặc chuyển quyền cho bên khác.',52,380,{width:610});
+    if (cert.payment_method === 'MOCK_TRANSFER') { doc.font('Bold').fontSize(11); write(doc,'THỬ NGHIỆM · THANH TOÁN MÔ PHỎNG',52,420,{width:580}); doc.font('Regular').fontSize(10); }
+    write(doc,'Đối chiếu mã QR để kiểm tra hiệu lực và tình trạng thu hồi trước khi sử dụng.',52,440,{width:580});
+    write(doc,'Chứng nhận điện tử do nền tảng phát hành theo đơn hàng; không phải giấy chứng nhận đăng ký quyền tác giả của cơ quan nhà nước.',52,476,{width:580});
+    drawVerificationQr(doc,qrPng);
+    if (cert.revoked_at) drawRevokedStamp(doc,cert);
+    doc.addPage(); frame();
+    doc.font('Bold').fontSize(20);
+    write(doc,'PHỤ LỤC · DANH MỤC ĐƯỢC CẤP PHÉP',52,85,{width:730});
+    doc.font('Regular').fontSize(10);
+    write(doc,cert.certificate_code,52,119,{width:730});
+    let y=150;
+    const row = value => {
+        const height = Math.max(20,doc.heightOfString(value,{width:720})+8);
+        if (y+height>535) { doc.addPage(); frame(); y=90; }
+        write(doc,value,52,y,{width:720}); y+=height;
+    };
+    for (const [index,track] of (cert.tracks || []).entries()) row(`${index+1}. ${track.title} — ${track.artist_name}`);
+    if (!cert.tracks?.length) row('Phạm vi toàn bộ danh mục đã duyệt theo điều khoản gói.');
+    row('CƠ SỞ SỬ DỤNG');
+    for (const site of cert.locations || []) row(`${site.address} · ${site.area_m2} m²`);
+    if (cert.revoked_at) drawRevokedStamp(doc,cert);
+};
+
 // Writes the PDF to a temp file first and renames it into place, so a reader
 // never sees a half-written certificate.
 const renderCertificatePdf = async (cert, outputPath) => {
@@ -234,7 +296,8 @@ const renderCertificatePdf = async (cert, outputPath) => {
 
     try {
         doc.pipe(output);
-        drawCertificate(doc, cert, qrPng);
+        if (cert.license_order_id) drawPackageCertificate(doc, cert, qrPng);
+        else drawCertificate(doc, cert, qrPng);
         doc.end();
         await finished;
         await fsPromises.rename(tempPath, outputPath);

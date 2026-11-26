@@ -14,6 +14,9 @@ const TrackModel = require("../src/models/track.model");
 const SubscriptionModel = require("../src/models/subscription.model");
 const routes = require("../src/modules/audio/audio.routes");
 
+const PackageOrders = require('../src/modules/licensing/orders');
+const originalPackageAccess = PackageOrders.hasAccess;
+let packageAccess = false;
 const originals = {
     findById: UserModel.findById,
     findTier: TrackModel.findPricingTierById,
@@ -36,6 +39,7 @@ let server;
 let baseUrl;
 
 before(async () => {
+    PackageOrders.hasAccess = async () => packageAccess;
     UserModel.findById = async (id) => users[id] || null;
     TrackModel.findPricingTierById = async () => ({ id: 1, base_price: 100000, is_active: tierActive });
     TrackModel.create = async (values) => {
@@ -53,6 +57,7 @@ before(async () => {
 });
 
 after(async () => {
+    PackageOrders.hasAccess = originalPackageAccess;
     UserModel.findById = originals.findById;
     TrackModel.findPricingTierById = originals.findTier;
     TrackModel.create = originals.create;
@@ -221,4 +226,16 @@ test("streams only requested bytes and handles missing files and ranges", async 
     } finally {
         fs.rmSync(path.join(audioUploadDir, file), { force: true });
     }
+});
+
+test('a licensed package permits an approved track without a legacy per-track subscription', async () => {
+    streamedTrack = { id: 42, status: 'APPROVED', file_path: 'missing.mp3' };
+    subscription = null;
+    packageAccess = true;
+    try {
+        const response = await fetch(`${baseUrl}/api/tracks/42/stream`, {headers:{Authorization:`Bearer ${token(2)}`}});
+        // Permission passed; a missing audio file still returns 404.
+        assert.equal(response.status,404);
+        assert.match((await response.json()).error,/file nhạc/);
+    } finally { packageAccess = false; }
 });

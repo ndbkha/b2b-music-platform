@@ -1,0 +1,116 @@
+const db = require('../../config/db');
+const {
+  fail,
+  allocate
+} = require('./policy');
+function periodBounds(month) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '')) throw fail(400, 'Kỳ phải có dạng YYYY-MM.');
+  const start = new Date(`${month}-01T00:00:00+07:00`);
+  const [year, monthNumber] = month.split('-').map(Number);
+  const end = new Date(Date.UTC(year, monthNumber, 1) - 7 * 60 * 60 * 1000);
+  if (!Number.isFinite(start.getTime()) || end > new Date()) throw fail(400, 'Chỉ đối soát tháng đã kết thúc.');
+  return {
+    start,
+    end
+  };
+}
+async function splits(songId, input) {
+  if (!Number.isSafeInteger(songId) || songId <= 0 || !Array.isArray(input) || !input.length || input.length > 100 || input.some(s => !Number.isSafeInteger(s.user_id) || s.user_id <= 0 || !Number.isInteger(s.share_bps) || s.share_bps <= 0) || new Set(input.map(s => s.user_id)).size !== input.length || input.reduce((sum, s) => sum + s.share_bps, 0) !== 10000) throw fail(400, 'Tổng đồng sở hữu phải bằng 100%, không lặp người nhận.');
+  return db.withTransaction(async client => {
+    const track = (await client.query('SELECT id FROM tracks WHERE id=$1 FOR UPDATE', [songId])).rows[0];
+    if (!track) throw fail(404, 'Không tìm thấy bài.');
+    const users = (await client.query("SELECT id FROM users WHERE id=ANY($1::int[]) AND role='ARTIST' AND is_active=TRUE", [input.map(s => s.user_id)])).rows;
+    if (users.length !== input.length) throw fail(400, 'Người nhận phải là tài khoản nghệ sĩ đang hoạt động.');
+    await client.query('DELETE FROM royalty_splits WHERE song_id=$1', [songId]);
+    for (const s of input) await client.query('INSERT INTO royalty_splits(song_id,user_id,share_bps) VALUES($1,$2,$3)', [songId, s.user_id, s.share_bps]);
+    return input;
+  });
+}
+async function settle(userId, body) {
+  const {
+      start,
+      end
+    } = periodBounds(body.period_month),
+    tax = body.tax_bps;
+  if (!Number.isInteger(tax) || tax < 0 || tax > 10000 || body.tax_policy_confirmed !== true) throw fail(400, 'Cần xác nhận chính sách thuế và tỷ lệ khấu trừ 0–10000 điểm cơ bản.');
+  return db.withTransaction(async client => {
+    // Also blocks play inserts and split updates until the snapshot commits.
+    await client.query('LOCK TABLE license_orders,play_logs,royalty_splits IN SHARE MODE');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`settle:${body.period_month}`]);
+    const existing = (await client.query('SELECT * FROM royalty_periods WHERE period_month=$1', [body.period_month])).rows[0];
+    if (existing) {
+      if (existing.tax_bps !== tax) throw fail(409, 'Kỳ đã chốt với tỷ lệ thuế khác.');
+      return existing;
+    }
+    const collected = (await client.query(`SELECT COALESCE(SUM(price),0)::text AS total, COALESCE(SUM(platform_fee),0)::text AS fee,
+            COALESCE(SUM(royalty_pool),0)::text AS pool FROM license_orders WHERE paid_at >= $1 AND paid_at < $2`, [start, end])).rows[0];
+    const counts = (await client.query(`SELECT p.song_id,t.artist_id,count(*)::int AS count FROM play_logs p JOIN tracks t ON t.id=p.song_id
+            WHERE p.played_at >= $1 AND p.played_at < $2 GROUP BY p.song_id,t.artist_id ORDER BY p.song_id`, [start, end])).rows;
+    const pool = Number(collected.pool);
+    if (!Number.isSafeInteger(pool) || !Number.isSafeInteger(Number(collected.total))) throw fail(500, 'Tổng kỳ vượt giới hạn số nguyên.');
+    const amounts = allocate(pool, counts.map(c => c.count)),
+      recipients = new Map(),
+      snapshot = [];
+    for (let i = 0; i < counts.length; i++) {
+      const track = counts[i];
+      let owners = (await client.query('SELECT user_id,share_bps FROM royalty_splits WHERE song_id=$1 ORDER BY user_id', [track.song_id])).rows;
+      if (!owners.length) owners = [{
+        user_id: track.artist_id,
+        share_bps: 10000
+      }];
+      if (owners.reduce((sum, o) => sum + o.share_bps, 0) !== 10000) throw fail(409, 'Tổng đồng sở hữu của một bài không đủ 100%.');
+      const shares = allocate(amounts[i], owners.map(o => o.share_bps));
+      snapshot.push({
+        song_id: track.song_id,
+        valid_plays: track.count,
+        amount: amounts[i],
+        owners: owners.map((o, j) => ({
+          ...o,
+          amount: shares[j]
+        }))
+      });
+      owners.forEach((o, j) => {
+        const r = recipients.get(o.user_id) || {
+          gross: 0,
+          plays: 0
+        };
+        r.gross += shares[j];
+        r.plays += track.count;
+        recipients.set(o.user_id, r);
+      });
+    }
+    const totalPlays = counts.reduce((s, c) => s + c.count, 0);
+    const result = (await client.query(`INSERT INTO royalty_periods(period_month,collected_amount,platform_fee,royalty_pool,total_valid_plays,
+            unallocated_amount,tax_bps,minimum_payout,allocation,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,200000,$8,$9) RETURNING *`, [body.period_month, collected.total, collected.fee, pool, totalPlays, totalPlays ? 0 : pool, tax, JSON.stringify(snapshot), userId])).rows[0];
+    for (const [artist, r] of recipients) {
+      const withheld = Number(BigInt(r.gross) * BigInt(tax) / 10000n),
+        net = r.gross - withheld;
+      await client.query(`INSERT INTO payouts(artist_id,period_month,total_valid_plays,gross_amount,tax_withheld,net_amount,eligible)
+                VALUES($1,$2,$3,$4,$5,$6,$7)`, [artist, body.period_month, r.plays, r.gross, withheld, net, net >= 200000]);
+    }
+    return result;
+  });
+}
+async function markPaid(payoutId, reference) {
+  if (!Number.isSafeInteger(payoutId) || payoutId <= 0 || payoutId > 2147483647 || typeof reference !== 'string' || reference.trim().length < 5 || reference.trim().length > 255) throw fail(400, 'Mã khoản chi hoặc tham chiếu chuyển tiền không hợp lệ.');
+  return db.withTransaction(async client => {
+    const target = (await client.query('SELECT artist_id FROM payouts WHERE id=$1', [payoutId])).rows[0];
+    if (!target) throw fail(404, 'Không tìm thấy khoản chi.');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`payout:${target.artist_id}`]);
+    const pending = (await client.query("SELECT * FROM payouts WHERE artist_id=$1 AND status='pending' ORDER BY period_month,id FOR UPDATE", [target.artist_id])).rows;
+    if (!pending.some(p => p.id === payoutId)) throw fail(409, 'Khoản này đã chi trả.');
+    const total = pending.reduce((sum, p) => sum + BigInt(p.net_amount), 0n);
+    if (total < 200000n) throw fail(409, 'Số dư chưa đạt 200.000 VNĐ.');
+    const updated = await client.query("UPDATE payouts SET status='paid',eligible=TRUE,payment_reference=$2,paid_at=NOW() WHERE id=ANY($1::int[]) RETURNING *", [pending.map(p => p.id), reference.trim()]);
+    return {
+      total_amount: total.toString(),
+      payouts: updated.rows
+    };
+  });
+}
+module.exports = {
+  periodBounds,
+  splits,
+  settle,
+  markPaid
+};
