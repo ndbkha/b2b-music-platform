@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import RightsFields from "@/components/rights-fields";
+import {emptyRights,uploadRightsDeclaration} from "@/lib/rights-upload.mjs";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { normalizeRole } from "@/lib/roles";
@@ -13,6 +15,7 @@ export default function UploadPage() {
   const { user, loading } = useAuth();
   const isArtist = Boolean(user) && normalizeRole(user.role) === "artist";
 
+  const [rights,setRights]=useState(emptyRights);
   const [title, setTitle] = useState("");
   const [tierId, setTierId] = useState("");
   const [tiers, setTiers] = useState([]);
@@ -65,7 +68,9 @@ export default function UploadPage() {
     }
     setSubmitting(true);
     try {
-      await api.upload("/api/audio/upload", createAudioForm({ file, title, tierId }));
+      const declaration=await uploadRightsDeclaration(rights,user.id);
+      setRights(previous=>({...previous,auth_doc_id:declaration.auth_doc_id}));
+      await api.upload("/api/audio/upload", createAudioForm({ file, title, tierId,rights:declaration }));
       setDone(true);
     } catch (err) {
       setError(err.message || "Không thể tải lên tệp.");
@@ -183,6 +188,7 @@ export default function UploadPage() {
                 </select>
               </Field>
 
+              <RightsFields value={rights} onChange={setRights} userId={user.id}/>
               {error ? (
                 <p role="alert" className="flex items-center gap-2 text-sm text-[var(--danger)]">
                   <IconAlert size={16} aria-hidden="true" />
@@ -202,7 +208,7 @@ export default function UploadPage() {
           <ol className="mt-4 space-y-4">
             {[
               ["Bạn tải lên", "Bản ghi vào hàng đợi với trạng thái “Chờ duyệt”."],
-              ["Quản trị viên duyệt", "Kiểm tra metadata và chất lượng âm thanh."],
+              ["Quản trị viên duyệt", "Kiểm tra metadata, âm thanh và hồ sơ đủ hai lớp quyền."],
               ["Bài nhạc được duyệt", "Khách hàng có bản quyền còn hiệu lực mới có thể phát bài nhạc."],
             ].map(([title, desc], i) => (
               <li key={title} className="flex gap-3">

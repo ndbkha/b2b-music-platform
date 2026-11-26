@@ -2,6 +2,7 @@ import Link from "next/link";
 import { IconLogo } from "@/components/icons";
 
 const NAV_ITEMS = [
+  { href: "/catalog", label: "Danh mục ủy quyền", key: "catalog" },
   { href: "/pricing", label: "Bảng giá", key: "pricing" },
   { href: "/app/certificates", label: "Kho chứng nhận", key: "certificates" },
 ];

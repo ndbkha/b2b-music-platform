@@ -30,13 +30,14 @@ export async function loadLibraryTracks({ role, status = "all", search = "" }) {
   );
 }
 
-export async function reviewTrack(id, status, rejectionReason = "") {
+export async function reviewTrack(id, status, rejectionReason = "", rightsConfirmed = false) {
   const backendStatus = { published: "APPROVED", rejected: "REJECTED" }[status];
   if (!backendStatus) throw new Error("Trạng thái duyệt không hợp lệ.");
   const reason = rejectionReason.trim();
   if (status === "rejected" && !reason) throw new Error("Lý do từ chối là bắt buộc.");
   return api.patch(`/api/admin/tracks/${id}/status`, {
     status: backendStatus,
+    ...(status === "published" ? { rights_confirmed: rightsConfirmed } : {}),
     rejection_reason: status === "rejected" ? reason : null,
   });
 }

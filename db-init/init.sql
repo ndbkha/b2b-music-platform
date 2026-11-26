@@ -119,6 +119,10 @@ CREATE TABLE tracks (
     audio_r2_key VARCHAR(500) NOT NULL,
     file_path VARCHAR(500) NOT NULL,
 
+    rights_clearance_type VARCHAR(30) CHECK(rights_clearance_type IN('full_cleared','in_house')),
+    auth_doc_url TEXT,
+    -- Evidence, review audit and typed splits are installed by the additive
+    -- 2026-11-26-rights-compliance migration before the API starts.
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
     rejection_reason TEXT,
     total_plays INTEGER NOT NULL DEFAULT 0 CHECK (total_plays >= 0),
@@ -178,6 +182,8 @@ CREATE INDEX idx_cart_items_user_id ON cart_items(user_id);
 -- ============================================================================
 CREATE TABLE subscriptions (
     id SERIAL PRIMARY KEY,
+    region_tier VARCHAR(20) NOT NULL DEFAULT 'tier_1',
+    max_concurrent_streams INTEGER NOT NULL DEFAULT 1 CHECK(max_concurrent_streams BETWEEN 1 AND 100),
     order_batch_code VARCHAR(64) NOT NULL,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE RESTRICT,
@@ -307,3 +313,6 @@ SELECT
 FROM tracks tr
 LEFT JOIN transactions t ON tr.id = t.track_id AND t.status = 'SUCCESS'
 GROUP BY tr.id, tr.title, tr.artist_id, tr.artist_name, tr.thumbnail_url, t.billing_month;
+-- Startup / npm run migrate installs package licensing and rights compliance
+-- from db-init/migrations. Do not re-run this destructive initializer on an
+-- existing installation; migrations preserve historical transactions/uploads.

@@ -51,10 +51,10 @@ test("review sends the backend route and APPROVED or REJECTED status", async (t)
     calls.push({ url, body: JSON.parse(options.body), method: options.method });
     return Response.json({ success: true, data: { id: 3 } });
   });
-  await reviewTrack(3, "published");
+  await reviewTrack(3, "published", "", true);
   await reviewTrack(3, "rejected", "Audio is distorted");
   assert.deepEqual(calls, [
-    { url: `${API_URL}/api/admin/tracks/3/status`, method: "PATCH", body: { status: "APPROVED", rejection_reason: null } },
+    { url: `${API_URL}/api/admin/tracks/3/status`, method: "PATCH", body: { status: "APPROVED", rights_confirmed:true,rejection_reason: null } },
     { url: `${API_URL}/api/admin/tracks/3/status`, method: "PATCH", body: { status: "REJECTED", rejection_reason: "Audio is distorted" } },
   ]);
 });

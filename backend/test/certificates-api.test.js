@@ -112,7 +112,7 @@ test("requires a token and the BUSINESS or ADMIN role", async () => {
 
 test("rejects malformed codes with 400", async () => {
     assert.equal((await generate("ORD-1", 4)).status, 400);
-    assert.equal((await download("CERT-202611-0001.v2.pdf", 4)).status, 400);
+    assert.equal((await download("CERT-202611-0001.v3.pdf", 4)).status, 400);
     assert.equal((await download("..%2F..%2Fserver.js", 4)).status, 400);
 });
 
@@ -134,7 +134,7 @@ test("owner generates the PDF and receives a download link", async () => {
     assert.equal(body.data.certificate_code, "CERT-202611-0001");
     assert.equal(body.data.business_name, "Corner Coffee House - District 1 Branch");
     assert.equal(body.data.download_url, "/api/certificates/download/CERT-202611-0001");
-    assert.deepEqual(storedFiles(), ["CERT-202611-0001.v2.pdf"]);
+    assert.deepEqual(storedFiles(), ["CERT-202611-0001.v3.pdf"]);
 });
 
 test("owner and admin download the PDF as an attachment", async () => {
@@ -150,11 +150,11 @@ test("owner and admin download the PDF as an attachment", async () => {
 });
 
 test("download renders the PDF on first request when it does not exist yet", async () => {
-    fs.rmSync(path.join(certUploadDir, "CERT-202611-0001.v2.pdf"));
+    fs.rmSync(path.join(certUploadDir, "CERT-202611-0001.v3.pdf"));
     const response = await download("CERT-202611-0001", 4);
     assert.equal(response.status, 200);
     assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString("latin1"), "%PDF-");
-    assert.ok(storedFiles().includes("CERT-202611-0001.v2.pdf"));
+    assert.ok(storedFiles().includes("CERT-202611-0001.v3.pdf"));
 });
 
 test("owner's generate response includes a signed verification link", async () => {
@@ -229,7 +229,7 @@ test("only ADMIN can revoke, and a reason of 5 to 500 characters is required", a
 
 test("ADMIN revokes: licence ends, cached PDF is dropped, verify reports REVOKED", async () => {
     assert.equal((await download("CERT-202611-0001", 4)).status, 200);
-    assert.ok(storedFiles().includes("CERT-202611-0001.v2.pdf"));
+    assert.ok(storedFiles().includes("CERT-202611-0001.v3.pdf"));
 
     const response = await revoke("CERT-202611-0001", 3, { reason: "  Payment charged back  " });
     assert.equal(response.status, 200);
@@ -238,7 +238,7 @@ test("ADMIN revokes: licence ends, cached PDF is dropped, verify reports REVOKED
     assert.equal(data.revoked_reason, "Payment charged back");
     assert.equal(data.ended_subscriptions, 1);
     assert.deepEqual(revokeArgs, { code: "CERT-202611-0001", revokedBy: 3, reason: "Payment charged back" });
-    assert.equal(storedFiles().includes("CERT-202611-0001.v2.pdf"), false);
+    assert.equal(storedFiles().includes("CERT-202611-0001.v3.pdf"), false);
 
     const verified = await call("GET", `/verify/CERT-202611-0001?sig=${signCertificateCode("CERT-202611-0001")}`);
     const body = await verified.json();

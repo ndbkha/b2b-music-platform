@@ -12,3 +12,12 @@ Apply to the current working repository. Preserve existing purchases and uploade
 6. Update init for fresh installations, OpenAPI/Postman/docs; tests and isolated Chrome E2E (evidence → review → package → PDF → public catalogue/verify → playback; second device blocked).
 
 Legal statements are source-checked rather than treating the checklist as a legal opinion. No representation of blanket legal compliance. Official decree 134/2026 effective date is 09/04/2026, not an assumed 01/07/2026. Region metadata is expansion-ready; actual provincial rates require a reviewed pricing configuration.
+
+## Verification
+
+- Isolated PostgreSQL checks cover concurrency/capacity race, lease expiry/release, two right types for one owner without duplicated play counts, immutable transaction fee, actual payout dates and operator audit.
+- Chrome: nine API fixture uploads plus one upload through Artist UI including a real generated PDF; admin cannot approve before checking the PDF; public catalogue and verification opened without a session; second browser context using the same BUSINESS account is blocked while the first keeps playing beyond 32 seconds and counts exactly once.
+- PDF v3 inspected on all three pages, including Web Player/site scope and public catalogue URL.
+- Browser test uses a dedicated build with `NEXT_PUBLIC_API_URL=http://127.0.0.1:8089 NEXT_DIST_DIR=.next-preview/rights-browser npm run build`, isolated API port 8089 and frontend 3319. No multipart interception; Chrome profile and DB schema are disposable.
+
+Final checks: 53 backend tests and 20 frontend tests passed; normal and dedicated browser production builds passed. Existing-schema migration preserved old song rows and a historical 30% fee without marking the songs cleared. OpenAPI/Postman parsed successfully.

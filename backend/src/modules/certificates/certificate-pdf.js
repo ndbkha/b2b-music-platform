@@ -35,8 +35,9 @@ const COLORS = {
 
 // Bump when the layout changes so files rendered by an older template are
 // re-rendered on their next download instead of being served as-is.
-// v2: adds the verification QR code.
-const TEMPLATE_VERSION = "v2";
+// v3: explicit Web Player/site scope and public catalogue appendix.
+const TEMPLATE_VERSION = "v3";
+const {SCOPE_TEXT,catalogUrl}=require("./certificate-scope");
 
 const isValidCertificateCode = (code) => typeof code === "string" && CERTIFICATE_CODE.test(code);
 const isValidOrderBatchCode = (code) => typeof code === "string" && ORDER_BATCH_CODE.test(code);
@@ -239,7 +240,7 @@ const drawPackageCertificate = (doc, cert, qrPng) => {
         doc.addPage();frame();
     }
     doc.font('Regular').fontSize(10).fillColor(brown);
-    write(doc,'Phạm vi: phát nhạc nền tại các cơ sở và các bài ghi trong phụ lục. Không bao gồm đồng bộ quảng cáo, phân phối lại hoặc chuyển quyền cho bên khác.',52,380,{width:610});
+    write(doc,'Chỉ phát trực tiếp qua MusicB2B Web Player tại đúng địa chỉ đăng ký, trong danh mục ủy quyền. Không bao gồm nguồn nhạc ngoài hệ thống. Chi tiết tại phụ lục phạm vi.',52,380,{width:610});
     if (cert.payment_method === 'MOCK_TRANSFER') { doc.font('Bold').fontSize(11); write(doc,'THỬ NGHIỆM · THANH TOÁN MÔ PHỎNG',52,420,{width:580}); doc.font('Regular').fontSize(10); }
     write(doc,'Đối chiếu mã QR để kiểm tra hiệu lực và tình trạng thu hồi trước khi sử dụng.',52,440,{width:580});
     write(doc,'Chứng nhận điện tử do nền tảng phát hành theo đơn hàng; không phải giấy chứng nhận đăng ký quyền tác giả của cơ quan nhà nước.',52,476,{width:580});
@@ -261,6 +262,23 @@ const drawPackageCertificate = (doc, cert, qrPng) => {
     row('CƠ SỞ SỬ DỤNG');
     for (const site of cert.locations || []) row(`${site.address} · ${site.area_m2} m²`);
     if (cert.revoked_at) drawRevokedStamp(doc,cert);
+};
+
+const drawScopePage=(doc,cert,qrPng)=>{
+    doc.addPage();
+    doc.rect(0,0,doc.page.width,doc.page.height).fill('#FBF9F6');
+    doc.rect(26,26,doc.page.width-52,doc.page.height-52).lineWidth(2).stroke('#5D4037');
+    doc.font('Bold').fontSize(22).fillColor('#5D4037');
+    write(doc,'PHẠM VI GIẤY PHÉP SỬ DỤNG ÂM NHẠC',52,60,{width:730});
+    doc.font('Regular').fontSize(11);
+    write(doc,`Chứng nhận: ${cert.certificate_code}`,52,110,{width:730});
+    write(doc,SCOPE_TEXT,52,155,{width:720,lineGap:5});
+    write(doc,'Không bao gồm quyền đồng bộ quảng cáo/TVC, sao chép để phân phối, chuyển nhượng hoặc cấp lại quyền cho bên thứ ba nếu chưa có thỏa thuận riêng.',52,255,{width:720,lineGap:5});
+    write(doc,'Danh mục ủy quyền công khai (cập nhật theo hồ sơ đã được kiểm tra):',52,330,{width:720});
+    write(doc,catalogUrl(),52,360,{width:700,link:catalogUrl(),underline:true});
+    write(doc,'Chứng nhận do nền tảng phát hành theo phạm vi quyền được ủy quyền; không phải giấy chứng nhận đăng ký quyền tác giả của cơ quan nhà nước.',52,420,{width:590});
+    drawVerificationQr(doc,qrPng);
+    if(cert.revoked_at)drawRevokedStamp(doc,cert);
 };
 
 // Writes the PDF to a temp file first and renames it into place, so a reader
@@ -298,6 +316,7 @@ const renderCertificatePdf = async (cert, outputPath) => {
         doc.pipe(output);
         if (cert.license_order_id) drawPackageCertificate(doc, cert, qrPng);
         else drawCertificate(doc, cert, qrPng);
+        drawScopePage(doc,cert,qrPng);
         doc.end();
         await finished;
         await fsPromises.rename(tempPath, outputPath);

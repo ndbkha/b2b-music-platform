@@ -353,6 +353,51 @@ components:
                     type: array
                     items: { $ref: "#/components/schemas/License" }
 
+        RightsDeclaration:
+            type: object
+            required:
+                - auth_doc_id
+                - rights_attested
+                - rights_clearance_type
+                - rights_splits
+            properties:
+                auth_doc_id:
+                    type: string
+                    format: uuid
+                rights_attested:
+                    type: boolean
+                    enum:
+                        - true
+                rights_clearance_type:
+                    type: string
+                    enum:
+                        - full_cleared
+                        - in_house
+                rights_splits:
+                    type: array
+                    minItems: 2
+                    maxItems: 100
+                    items:
+                        type: object
+                        required:
+                            - user_id
+                            - right_type
+                            - share_bps
+                        properties:
+                            user_id:
+                                type: integer
+                                minimum: 1
+                            right_type:
+                                type: string
+                                enum:
+                                    - copyright
+                                    - related_rights
+                            share_bps:
+                                type: integer
+                                minimum: 1
+                                maximum: 10000
+                    description: 'Tổng 10000 điểm cơ bản cho cả hai lớp quyền; phải có cả hai nhóm.'
+
     responses:
         BadRequest:
             description: Dữ liệu gửi lên không hợp lệ
@@ -771,8 +816,12 @@ paths:
                     multipart/form-data:
                         schema:
                             type: object
-                            required: [audio, title, tier_id]
+                            required: [audio, title, tier_id, auth_doc_id, rights_attested, rights_clearance_type, rights_splits]
                             properties:
+                                auth_doc_id: { type: string, format: uuid, description: "ID từ POST /api/v1/rights/documents, thuộc người tải lên" }
+                                rights_attested: { type: boolean, enum: [true] }
+                                rights_clearance_type: { type: string, enum: [in_house, full_cleared] }
+                                rights_splits: { type: string, description: "JSON array user_id/right_type/share_bps; đủ 2 nhóm, tổng 10000" }
                                 audio: { type: string, format: binary, description: "File .mp3 (audio/mpeg)" }
                                 title: { type: string, example: "Gió Mùa Thu" }
                                 genre: { type: string, example: "Acoustic" }
@@ -804,6 +853,11 @@ paths:
                   required: false
                   schema: { type: string, example: "bytes=0-65535" }
                   description: Một byte range; trả 206 cùng Content-Range, hoặc 200 nếu không gửi Range
+                - in: header
+                  name: X-Playback-Device
+                  required: false
+                  schema: { type: string, format: uuid }
+                  description: BUSINESS bắt buộc dùng thiết bị đã mở play-session; ARTIST/ADMIN nghe thử không cần
             responses:
                 "200": { description: Luồng audio/mpeg đầy đủ, không nạp toàn file vào bộ nhớ }
                 "206": { description: Luồng audio/mpeg từng đoạn, có Content-Range }
@@ -811,6 +865,7 @@ paths:
                 "401": { description: Thiếu hoặc sai JWT }
                 "403": { description: Sai vai trò hoặc không có bản quyền hiện hành }
                 "404": { description: Track không tồn tại, chưa duyệt hoặc thiếu file trên volume }
+                "409": { description: Thiết bị không có phiên được cấp hoặc giấy phép đang dùng ở thiết bị khác }
                 "416": { description: Range không hợp lệ; trả Content-Range dạng bytes */size }
 
     # ==================== 5. SERVER CART, CHECKOUT & SUBSCRIPTIONS ====================
@@ -1215,6 +1270,7 @@ paths:
                             type: object
                             required: [status]
                             properties:
+                                rights_confirmed: { type: boolean, description: "Bắt buộc true khi APPROVED sau khi admin đọc hồ sơ hai lớp quyền" }
                                 status: { type: string, enum: [APPROVED, REJECTED], example: "REJECTED" }
                                 rejection_reason: { type: string, example: "Âm thanh bị rè ở giây 40" }
             responses:
@@ -1266,3 +1322,548 @@ paths:
             responses:
                 "200":
                     description: Đã kích hoạt gói cước thủ công và sinh chứng nhận
+
+    /api/v1/catalog:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Danh mục ủy quyền công khai: tên bài, nghệ sĩ, chủ sở hữu hai lớp quyền; không trả hồ sơ PDF'
+            security: []
+            responses:
+                '200':
+                    description: 'Danh mục công khai chỉ gồm bài đã xác nhận đủ quyền'
+    /api/v1/rights/owners:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ARTIST/ADMIN: danh sách ID và tên nghệ sĩ để khai báo đồng sở hữu'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+    /api/v1/rights/documents:
+        post:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ARTIST tải PDF bằng chứng quyền, tối đa 10 MiB; trả ID riêng tư'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            required:
+                                - document
+                            properties:
+                                document:
+                                    type: string
+                                    format: binary
+    '/api/v1/tracks/{id}/rights-document':
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Chỉ chủ bài/ADMIN tải hồ sơ PDF riêng tư'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            parameters:
+                -
+                    in: path
+                    name: id
+                    required: true
+                    schema:
+                        type: integer
+                        minimum: 1
+    '/api/v1/tracks/{id}/rights':
+        put:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Chủ bài bổ sung hồ sơ; trở về PENDING, cần admin kiểm tra lại'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RightsDeclaration'
+            parameters:
+                -
+                    in: path
+                    name: id
+                    required: true
+                    schema:
+                        type: integer
+                        minimum: 1
+    /api/v1/play-sessions:
+        post:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'BUSINESS mở phiên và giữ một suất phát trên giấy phép còn hiệu lực'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - track_id
+                                - device_id
+                            properties:
+                                track_id:
+                                    type: integer
+                                device_id:
+                                    type: string
+                                    format: uuid
+    /api/v1/play-sessions/heartbeat:
+        post:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Gia hạn phiên 45 giây; gửi mỗi 15 giây khi đang phát'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - playback_id
+                            properties:
+                                playback_id:
+                                    type: string
+                                    format: uuid
+    /api/v1/play-sessions/release:
+        post:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Dừng phiên; gọi lặp an toàn, không ảnh hưởng phiên mới'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - playback_id
+                            properties:
+                                playback_id:
+                                    type: string
+                                    format: uuid
+    '/api/v1/admin/royalty-splits/{id}':
+        put:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN: tổng hai nhóm quyền 100%; có hồ sơ đã duyệt; lưu audit'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - splits
+                            properties:
+                                splits:
+                                    type: array
+                                    items:
+                                        type: object
+                                        required:
+                                            - user_id
+                                            - right_type
+                                            - share_bps
+                                        properties:
+                                            user_id:
+                                                type: integer
+                                                minimum: 1
+                                            right_type:
+                                                type: string
+                                                enum:
+                                                    - copyright
+                                                    - related_rights
+                                            share_bps:
+                                                type: integer
+                                                minimum: 1
+                                                maximum: 10000
+                                    minItems: 2
+            parameters:
+                -
+                    in: path
+                    name: id
+                    required: true
+                    schema:
+                        type: integer
+                        minimum: 1
+    /api/v1/payouts:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ARTIST/ADMIN: lịch sử chi trả, ngày thực tế, mốc 6 tháng và cờ overdue'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+    '/api/v1/admin/payouts/{id}/paid':
+        patch:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN ghi chuyển khoản đã thực hiện cho số dư pending đạt tối thiểu'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - paid_at
+                                - payment_ref
+                            properties:
+                                paid_at:
+                                    type: string
+                                    format: date-time
+                                    description: 'Thời điểm thực tế có múi giờ; không ở tương lai hoặc trước kết thúc kỳ'
+                                payment_ref:
+                                    type: string
+                                    minLength: 5
+                                    maxLength: 255
+            parameters:
+                -
+                    in: path
+                    name: id
+                    required: true
+                    schema:
+                        type: integer
+                        minimum: 1
+    /api/v1/plans:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Gói đang bán, kèm region_tier và max_concurrent_streams'
+            security: []
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+    /api/v1/admin/plans:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN liệt kê cả gói ngừng bán'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+        post:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN tạo phiên bản gói: vùng/giá/số luồng mỗi cơ sở'
+            security:
+                -
+                    bearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - code
+                                - name
+                                - price
+                                - duration_months
+                                - track_limit
+                                - quote_required
+                                - active
+                                - platform_fee_bps
+                            properties:
+                                code:
+                                    type: string
+                                name:
+                                    type: string
+                                price:
+                                    type: integer
+                                    minimum: 1
+                                duration_months:
+                                    type: integer
+                                    minimum: 1
+                                    maximum: 36
+                                track_limit:
+                                    type: integer
+                                    nullable: true
+                                    minimum: 1
+                                quote_required:
+                                    type: boolean
+                                active:
+                                    type: boolean
+                                platform_fee_bps:
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 4000
+                                region_tier:
+                                    type: string
+                                    enum:
+                                        - tier_1
+                                        - tier_2
+                                        - tier_3
+                                    default: tier_1
+                                max_concurrent_streams:
+                                    type: integer
+                                    minimum: 1
+                                    maximum: 100
+                                    default: 1
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+    '/api/v1/admin/plans/{id}':
+        parameters:
+            -
+                in: path
+                name: id
+                required: true
+                schema:
+                    type: integer
+        put:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN sửa gói; không đổi snapshot đơn đã đặt'
+            security:
+                -
+                    bearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - code
+                                - name
+                                - price
+                                - duration_months
+                                - track_limit
+                                - quote_required
+                                - active
+                                - platform_fee_bps
+                            properties:
+                                code:
+                                    type: string
+                                name:
+                                    type: string
+                                price:
+                                    type: integer
+                                    minimum: 1
+                                duration_months:
+                                    type: integer
+                                    minimum: 1
+                                    maximum: 36
+                                track_limit:
+                                    type: integer
+                                    nullable: true
+                                    minimum: 1
+                                quote_required:
+                                    type: boolean
+                                active:
+                                    type: boolean
+                                platform_fee_bps:
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 4000
+                                region_tier:
+                                    type: string
+                                    enum:
+                                        - tier_1
+                                        - tier_2
+                                        - tier_3
+                                    default: tier_1
+                                max_concurrent_streams:
+                                    type: integer
+                                    minimum: 1
+                                    maximum: 100
+                                    default: 1
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+        delete:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN ngừng bán gói'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+    /api/v1/orders:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Đơn của BUSINESS hoặc toàn bộ với ADMIN; có platform_fee_rate, region_tier và max_concurrent_streams được chốt lúc đặt'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'

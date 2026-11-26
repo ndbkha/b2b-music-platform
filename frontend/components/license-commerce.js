@@ -206,7 +206,7 @@ export function Checkout({
           </div>
         </Card>
         <Card className="space-y-4 p-6">
-          <p className="text-sm">Gói chỉ cho phép phát nhạc nền tại các cơ sở đăng ký trong thời hạn ghi trên chứng nhận; không cho phép đồng bộ TVC, phân phối hoặc chuyển nhượng. Gia hạn nối tiếp thời hạn còn lại. Thu hồi sẽ chấm dứt quyền phát. Phiên bản điều khoản {catalog.terms_version}.</p>
+          <p className="text-sm">Gói chỉ cho phép phát trực tiếp qua MusicB2B Web Player tại đúng cơ sở đăng ký, đối với bài thuộc danh mục ủy quyền và phạm vi gói. Không bao gồm YouTube, Spotify hoặc nguồn ngoài hệ thống; không cho phép đồng bộ TVC, phân phối hoặc chuyển nhượng. Gia hạn nối tiếp thời hạn còn lại. Thu hồi sẽ chấm dứt quyền phát. Phiên bản điều khoản {catalog.terms_version}.</p>
           <label className="flex gap-3">
             <input name="accepted_terms" type="checkbox" required />
             <span>Tôi xác nhận thông tin cơ sở chính xác và đồng ý phạm vi sử dụng trên.</span>

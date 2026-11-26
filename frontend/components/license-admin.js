@@ -42,10 +42,11 @@ export function RoyaltyPanel({
     setNotice('');
     try {
       const input = f.splits.split('\n').filter(Boolean).map(line => {
-        const [id, percent] = line.split('|');
+        const [id, percent,rightType] = line.split('|');
         return {
           user_id: Number(id),
-          share_bps: Math.round(Number(percent) * 100)
+          share_bps: Math.round(Number(percent) * 100),
+          right_type:rightType?.trim()
         };
       });
       await api.put(`/api/v1/admin/royalty-splits/${f.song}`, {
@@ -63,7 +64,8 @@ export function RoyaltyPanel({
     setError('');
     try {
       await api.patch(`/api/v1/admin/payouts/${row.id}/paid`, {
-        payment_reference: f.reference
+        payment_ref: f.reference,
+        paid_at:new Date(f.paid_at).toISOString()
       });
       setNotice('Đã ghi nhận tham chiếu chi trả. Toàn bộ số dư chờ của nghệ sĩ được ghi nhận cùng tham chiếu; thao tác này không chuyển tiền qua ngân hàng.');
       await load();
@@ -105,8 +107,8 @@ export function RoyaltyPanel({
           <Field label="ID bài hát" htmlFor="split-song">
             <input id="split-song" name="song" type="number" min="1" required className="input" />
           </Field>
-          <Field label="Mỗi dòng: ID nghệ sĩ | tỷ lệ % (tổng 100%)" htmlFor="split-users">
-            <textarea id="split-users" name="splits" required className="input" placeholder="2 | 75&#10;4 | 25" />
+          <Field label="Mỗi dòng: ID nghệ sĩ | tỷ lệ % | copyright hoặc related_rights (tổng hai nhóm 100%)" htmlFor="split-users">
+            <textarea id="split-users" name="splits" required className="input" placeholder="2 | 60 | copyright&#10;2 | 40 | related_rights" />
           </Field>
           <Button disabled={busy}>Lưu tỷ lệ</Button>
         </form>
@@ -120,8 +122,11 @@ export function RoyaltyPanel({
       <p className="text-sm">
         {r.balance_eligible || r.status === 'paid' ? 'Đủ mức chi trả tối thiểu 200.000 VNĐ.' : 'Chưa đủ mức chi trả tối thiểu 200.000 VNĐ; tiếp tục giữ trong lịch sử.'}
       </p>
+      {r.due_at&&<p className={r.overdue?'text-[var(--danger)]':'text-sm'}>Mốc đối soát 6 tháng: {new Date(r.due_at).toLocaleDateString('vi-VN')}{r.overdue?' · Đang quá hạn, cần xử lý':''}</p>}
+      {r.paid_at&&<p>Thực tế chuyển: {new Date(r.paid_at).toLocaleString('vi-VN')} · Ghi nhận: {new Date(r.recorded_at||r.paid_at).toLocaleString('vi-VN')}</p>}
       {r.payment_reference && <p>Tham chiếu: {r.payment_reference}</p>}
       {admin && r.status === 'pending' && r.balance_eligible && <form className="flex flex-wrap gap-3" onSubmit={e => paid(e, r)}>
+        <label>Thời điểm thực tế chuyển khoản<input name="paid_at" type="datetime-local" className="input" required/></label>
         <label>Tham chiếu chuyển khoản<input name="reference" className="input" minLength="5" maxLength="255" required /></label>
         <Button disabled={busy}>Ghi nhận đã trả</Button>
       </form>}
@@ -148,6 +153,8 @@ export function PlanAdmin() {
       duration_months: Number(f.duration_months),
       track_limit: f.track_limit ? Number(f.track_limit) : null,
       platform_fee_bps: Number(f.platform_fee_bps),
+      region_tier:f.region_tier||'tier_1',
+      max_concurrent_streams:Number(f.max_concurrent_streams||1),
       active: f.active === 'on',
       quote_required: f.quote_required === 'on'
     };
@@ -164,6 +171,8 @@ export function PlanAdmin() {
       {label}
       <input name={name} className="input" type={['code', 'name'].includes(name) ? 'text' : 'number'} defaultValue={p[name] ?? ''} readOnly={name === 'code' && !!p.id} required={name !== 'track_limit'} />
     </label>)}
+    <label>Khu vực<select name="region_tier" className="select" defaultValue={p.region_tier||'tier_1'}><option value="tier_1">Tier 1</option><option value="tier_2">Tier 2</option><option value="tier_3">Tier 3</option></select></label>
+    <label>Luồng đồng thời / cơ sở<input name="max_concurrent_streams" type="number" min="1" max="100" defaultValue={p.max_concurrent_streams||1} className="input" required/></label>
     <label><input name="active" type="checkbox" defaultChecked={p.active} /> Đang bán</label>
     <label><input name="quote_required" type="checkbox" defaultChecked={p.quote_required} /> Báo giá riêng</label>
     <Button type="submit">Lưu gói</Button>

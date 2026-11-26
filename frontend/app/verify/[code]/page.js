@@ -158,6 +158,8 @@ function VerifyResult() {
         <Detail label="Đơn vị kinh doanh">{certificate.business_name}</Detail>
         <Detail label="Phạm vi">{certificate.area_m2 ? `${certificate.area_m2} m² · ${certificate.track_count} bài trong gói` : certificate.track_title}</Detail>
         <Detail label="Nghệ sĩ">{certificate.artist_name}</Detail>
+        <Detail label="Địa điểm đăng ký">{certificate.locations?.length?certificate.locations.map((site,index)=><p key={index}>{site.address} · {site.area_m2} m²</p>):certificate.business_address||"Xem địa chỉ trên giấy phép"}</Detail>
+        <Detail label="Phạm vi cấp phép">Chỉ tác phẩm thuộc danh mục ủy quyền, được phát trực tiếp qua MusicB2B Web Player tại đúng địa chỉ trên giấy phép. Không bao gồm YouTube, Spotify hoặc nguồn ngoài hệ thống. <Link href="/catalog" className="underline">Danh mục ủy quyền công khai</Link></Detail>
         <Detail label="Gói bản quyền">{certificate.package_name}</Detail>
         <Detail label="Thời hạn sử dụng">
           <span className="tabular">

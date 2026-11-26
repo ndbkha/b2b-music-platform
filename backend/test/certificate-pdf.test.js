@@ -37,12 +37,12 @@ const certificate = (overrides = {}) => ({
 test("certificate and order codes accept generated and seeded shapes only", () => {
     for (const code of ["CERT-202611-F09E26", "CERT-202610-0001"]) assert.equal(isValidCertificateCode(code), true);
     for (const code of ["ORD-202611-F09E26", "ORD-202611-0099"]) assert.equal(isValidOrderBatchCode(code), true);
-    for (const code of ["../CERT-202611-0001", "CERT-202611-0001.v2.pdf", "cert-202611-0001", "CERT-2026-0001", "", null]) {
+    for (const code of ["../CERT-202611-0001", "CERT-202611-0001.v3.pdf", "cert-202611-0001", "CERT-2026-0001", "", null]) {
         assert.equal(isValidCertificateCode(code), false);
         assert.equal(certificateFilePath(code), null);
     }
     assert.equal(isValidOrderBatchCode("ORD-202611-0001/../x"), false);
-    assert.equal(certificateFilePath("CERT-202611-0001"), path.join(certUploadDir, "CERT-202611-0001.v2.pdf"));
+    assert.equal(certificateFilePath("CERT-202611-0001"), path.join(certUploadDir, "CERT-202611-0001.v3.pdf"));
 });
 
 test("renders a complete PDF with the Vietnamese font embedded", async () => {

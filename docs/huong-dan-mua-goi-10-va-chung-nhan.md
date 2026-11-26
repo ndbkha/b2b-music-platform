@@ -2,6 +2,12 @@
 
 Cập nhật 26/11/2026: đã có luồng mua gói thật trong database, một đơn và một chứng nhận chung cho 10 bài. `/checkout` và `/workspace` đã thay luồng demo localStorage bằng API cấp phép.
 
+## Bổ sung hồ sơ quyền (26/11/2026)
+
+Nghệ sĩ mở **Hồ sơ quyền** (`/app/rights`) để bổ sung PDF và kê khai cả quyền tác giả/quyền liên quan cho bài cũ. Với bài mới, điền phần này ngay trên form upload. Admin tải PDF và đánh dấu đã kiểm tra hai lớp quyền trước khi duyệt. Các bài chưa hoàn tất hồ sơ không xuất hiện trong danh mục thương mại, kể cả từng được duyệt âm thanh.
+
+Xem [hướng dẫn hồ sơ và kiểm toán](rights-compliance-revision.md). Một giấy phép đơn lẻ chỉ cho một thiết bị phát cùng lúc; thiết bị thứ hai sẽ nhận thông báo chặn.
+
 ## Thao tác trên website
 
 1. Mở `http://localhost:3000/pricing`, đăng nhập bằng tài khoản doanh nghiệp.
@@ -39,4 +45,4 @@ Chứng nhận do nền tảng phát hành theo giao dịch/phạm vi quyền đ
 
 `cd frontend && NEXT_DIST_DIR=.next-preview/licensing npm run build`: build production.
 
-`backend/scripts/test-license-browser.cjs`: Chrome với profile riêng; tạo schema và MP3 âm đơn sắc tạm, upload/duyệt 10 bài, đăng nhập qua UI, mua/xác nhận mô phỏng, tải PDF, tra QR, phát hơn 32 giây, kiểm tra đúng một lượt và thu hồi. Không dùng nhạc hay dữ liệu kinh doanh thật. Cần PostgreSQL có quyền tạo schema, ffmpeg, Chrome và Playwright có sẵn (`PLAYWRIGHT_MODULE` chỉ đường dẫn nếu cài ngoài dự án). Script dùng build ở trên và cổng 3319, tự dừng máy chủ/dọn schema khi xong.
+`cd frontend && NEXT_PUBLIC_API_URL=http://127.0.0.1:8089 NEXT_DIST_DIR=.next-preview/rights-browser npm run build`, sau đó chạy `backend/scripts/test-license-browser.cjs`: Chrome với profile riêng; tạo schema và MP3 âm đơn sắc tạm, upload/duyệt 10 bài, đăng nhập qua UI, mua/xác nhận mô phỏng, tải PDF, tra QR, phát hơn 32 giây, kiểm tra đúng một lượt và thu hồi. Không dùng nhạc hay dữ liệu kinh doanh thật. Cần PostgreSQL có quyền tạo schema, ffmpeg, Chrome và Playwright có sẵn (`PLAYWRIGHT_MODULE` chỉ đường dẫn nếu cài ngoài dự án). Script dùng build thử nghiệm riêng và cổng API 8089/frontend 3319, tự dừng máy chủ/dọn schema khi xong.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { api } from "@/lib/api";
 import { loadPendingTracks, reviewTrack } from "@/lib/track-library.mjs";
 import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import {
@@ -13,6 +14,8 @@ import {
 import { formatTime, usePlayer } from "@/lib/player";
 
 export default function ReviewPage() {
+  const [opened,setOpened]=useState(new Set());
+  const [confirmed,setConfirmed]=useState({});
   const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -42,7 +45,7 @@ export default function ReviewPage() {
     setBusyId(track.id);
     setError(null);
     try {
-      await reviewTrack(track.id, status, rejectionReason);
+      await reviewTrack(track.id, status, rejectionReason, confirmed[track.id]===true);
       setPending((prev) => prev.filter((t) => t.id !== track.id));
     } catch (err) {
       setError(err.message);
@@ -51,6 +54,11 @@ export default function ReviewPage() {
     }
   }
 
+  async function downloadEvidence(track){
+    setError(null);
+    try{const blob=await api.download(track.auth_doc_url),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`rights-${track.id}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setOpened(previous=>new Set([...previous,track.id]));}
+    catch(e){setError(e.message);}
+  }
   function reject(track) {
     const reason = window.prompt(
       `Lý do từ chối "${track.title}" (gửi cho ${track.uploaded_by_name || "người tải lên"}):`,
@@ -112,6 +120,12 @@ export default function ReviewPage() {
                   </p>
                 </div>
 
+                <div className="max-w-sm space-y-2 text-sm">
+                  {t.auth_doc_url?<Button size="sm" variant="secondary" onClick={()=>downloadEvidence(t)}>Tải hồ sơ quyền</Button>:<p>Chưa có hồ sơ; nghệ sĩ cần bổ sung.</p>}
+                  <p>{t.rights_clearance_type||'Chưa phân loại'}</p>
+                  {t.rights_splits?.map((s,i)=><p key={i}>{s.right_type==='copyright'?'Quyền tác giả':'Quyền liên quan'} · #{s.user_id} · {s.share_bps/100}%</p>)}
+                  <label className="flex gap-2"><input type="checkbox" disabled={!opened.has(t.id)} checked={!!confirmed[t.id]} onChange={e=>setConfirmed(previous=>({...previous,[t.id]:e.target.checked}))}/><span>Đã kiểm tra hồ sơ ủy quyền của cả hai lớp quyền</span></label>
+                </div>
                 <div className="flex shrink-0 gap-2">
                   <Button
                     variant="secondary"
@@ -125,7 +139,7 @@ export default function ReviewPage() {
                   <Button
                     variant="primary"
                     size="sm"
-                    disabled={busyId === t.id}
+                    disabled={busyId === t.id || !confirmed[t.id]}
                     onClick={() => decide(t, "published")}
                   >
                     <IconCheck size={16} aria-hidden="true" />

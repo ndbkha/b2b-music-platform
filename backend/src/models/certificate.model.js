@@ -71,6 +71,8 @@ const CertificateModel = {
           c.valid_until,
           c.issued_at,
           c.revoked_at,
+          COALESCE((SELECT o.business_address FROM license_orders o WHERE o.id=c.license_order_id),(SELECT u.business_address FROM users u WHERE u.id=c.user_id)) AS business_address,
+          (SELECT o.locations FROM license_orders o WHERE o.id=c.license_order_id) AS locations,
           (SELECT o.area_m2 FROM license_orders o WHERE o.id=c.license_order_id) AS area_m2,
           (SELECT count(*) FROM license_order_tracks t WHERE t.license_order_id=c.license_order_id) AS track_count,
           tr.title AS track_title,

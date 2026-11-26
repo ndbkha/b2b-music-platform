@@ -9,7 +9,7 @@ export function validateAudioFile(file) {
   return null;
 }
 
-export function createAudioForm({ file, title, tierId }) {
+export function createAudioForm({ file, title, tierId, rights }) {
   const trimmedTitle = typeof title === "string" ? title.trim() : "";
   if (!trimmedTitle) throw new Error("Thiếu tiêu đề bài nhạc.");
   if (!/^[1-9]\d*$/.test(String(tierId)) || !Number.isSafeInteger(Number(tierId))) {
@@ -19,6 +19,7 @@ export function createAudioForm({ file, title, tierId }) {
   form.append("title", trimmedTitle);
   form.append("tier_id", String(tierId));
   form.append("audio", file);
+  if(rights){form.append('rights_clearance_type',rights.rights_clearance_type);form.append('rights_attested',String(rights.rights_attested));form.append('auth_doc_id',rights.auth_doc_id);form.append('rights_splits',JSON.stringify(rights.rights_splits));}
   return form;
 }
 

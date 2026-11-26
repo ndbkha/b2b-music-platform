@@ -39,6 +39,7 @@ const CLIENT_NAV = [
 ];
 
 const ARTIST_NAV = [
+  { href: "/app/rights", label: "Hồ sơ quyền", icon: IconShield },
   { href: "/app/royalties", label: "Tiền bản quyền", icon: IconCreditCard },
   { href: "/app", label: "Tổng quan", icon: IconHome, exact: true },
   { href: "/app/uploads", label: "Đăng tải nhạc", icon: IconUpload },
