@@ -36,13 +36,24 @@ async function ensureLicensingSchema(database, { apply = false } = {}) {
         return true;
     });
 }
-module.exports = { ensureCertificateSchema, ensureLicensingSchema };
+async function ensureRightsSchema(database, { apply = false } = {}) {
+    return database.withTransaction(async client => {
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['b2b-rights-compliance-v1']);
+        const ready = await client.query("SELECT to_regclass('active_stream_leases') IS NOT NULL AS ready");
+        if (ready.rows[0]?.ready) return false;
+        if (!apply) throw new Error('Rights compliance migration required. Run npm run migrate.');
+        await client.query(await fs.readFile(path.join(path.dirname(migrationPath), '2026-11-26-rights-compliance.sql'), 'utf8'));
+        return true;
+    });
+}
+module.exports = { ensureCertificateSchema, ensureLicensingSchema, ensureRightsSchema };
 
 if (require.main === module) {
     const db = require('./db');
     (async () => [
         await ensureCertificateSchema(db, { apply: true }),
         await ensureLicensingSchema(db, { apply: true }),
+        await ensureRightsSchema(db, { apply: true }),
     ])()
         .then(changes => console.log(changes.some(Boolean) ? 'Database migrations applied; existing data preserved.' : 'Database schemas are up to date.'))
         .catch(error => { console.error('Migration failed:', error.message); process.exitCode = 1; })

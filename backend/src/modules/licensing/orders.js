@@ -52,16 +52,16 @@ async function create(userId, body) {
       const previous = (await client.query('SELECT * FROM license_orders WHERE id=$1 AND user_id=$2', [intent.renewal_of, userId])).rows[0];
       if (!previous?.paid_at || previous.status === 'REVOKED') throw fail(400, 'Không thể gia hạn đơn này.');
     }
-    const tracks = (await client.query("SELECT id,title,artist_name FROM tracks WHERE id=ANY($1::int[]) AND status='APPROVED' FOR SHARE", [intent.track_ids])).rows;
+    const tracks = (await client.query("SELECT id,title,artist_name FROM tracks WHERE id=ANY($1::int[]) AND status='APPROVED' AND rights_reviewed_at IS NOT NULL FOR SHARE", [intent.track_ids])).rows;
     if (tracks.length !== intent.track_ids.length) throw fail(400, 'Chỉ được chọn bài đã duyệt, còn trong thư viện.');
     const feeBps = Math.min(Number(plan.platform_fee_bps), feeCapBps(process.env.LICENSING_FOUNDED_AT));
     const platformFee = Math.floor(intent.amount * feeBps / 10000);
     const order = (await client.query(`INSERT INTO license_orders(order_code,user_id,sub_id,plan_name,price,duration_months,
             business_name,tax_code,business_address,area_m2,locations,track_limit,terms_version,intent_hash,idempotency_key,
-            platform_fee,royalty_pool,renewal_of) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`, [code('ORD'), userId, plan.id, plan.name, intent.amount, intent.duration_months, intent.business_name, intent.tax_code, intent.business_address, intent.area_m2, JSON.stringify(intent.locations), plan.track_limit, intent.terms_version, hash, body.idempotency_key, platformFee, intent.amount - platformFee, intent.renewal_of])).rows[0];
+            platform_fee,royalty_pool,renewal_of,platform_fee_rate,region_tier,max_concurrent_streams) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING *`, [code('ORD'), userId, plan.id, plan.name, intent.amount, intent.duration_months, intent.business_name, intent.tax_code, intent.business_address, intent.area_m2, JSON.stringify(intent.locations), plan.track_limit, intent.terms_version, hash, body.idempotency_key, platformFee, intent.amount - platformFee, intent.renewal_of,feeBps/10000,plan.region_tier||'tier_1',Number(plan.max_concurrent_streams||1)*intent.locations.length])).rows[0];
     for (const track of tracks) await client.query('INSERT INTO license_order_tracks(license_order_id,track_id,title,artist_name) VALUES($1,$2,$3,$4)', [order.id, track.id, track.title, track.artist_name]);
-    await client.query(`INSERT INTO transactions(order_batch_code,user_id,amount,artist_revenue,platform_fee,payment_method,status,billing_month,license_order_id)
-            VALUES($1,$2,$3,$4,$5,'MOCK_TRANSFER','PENDING',to_char(NOW(),'YYYY-MM'),$6)`, [order.order_code, userId, order.price, order.royalty_pool, order.platform_fee, order.id]);
+    await client.query(`INSERT INTO transactions(order_batch_code,user_id,amount,artist_revenue,platform_fee,payment_method,status,billing_month,license_order_id,platform_fee_rate)
+            VALUES($1,$2,$3,$4,$5,'MOCK_TRANSFER','PENDING',to_char(NOW(),'YYYY-MM'),$6,$7)`, [order.order_code, userId, order.price, order.royalty_pool, order.platform_fee, order.id,feeBps/10000]);
     return publicOrder(order);
   });
 }

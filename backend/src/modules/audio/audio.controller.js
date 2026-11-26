@@ -36,7 +36,9 @@ const uploadAudio = async (req, res) => {
         const tier = await TrackModel.findPricingTierById(tierId);
         if (!tier || !tier.is_active) return await reject("Hạng giá không hợp lệ");
 
+        const rightsDeclaration = await require('../rights/service').validateSubmission(req.user.id,req.body);
         const track = await TrackModel.create({
+            rightsDeclaration,
             artistId: req.user.id,
             artistName: artistName.trim(),
             tierId,
@@ -54,7 +56,7 @@ const uploadAudio = async (req, res) => {
             try { await removeAudio(file.path); } catch (cleanupError) { console.error("Audio cleanup failed:", cleanupError); }
         }
         console.error("Audio upload failed:", error);
-        return res.status(500).json({ success: false, error: "Không thể tải bài nhạc lên" });
+        return res.status(error.status || 500).json({ success: false, error: error.status ? error.message : "Không thể tải bài nhạc lên" });
     }
 };
 
@@ -68,7 +70,7 @@ const streamAudio = async (req, res) => {
         const track = await TrackModel.findById(trackId);
         const canPreview = req.user.role === "ADMIN" ||
             (req.user.role === "ARTIST" && Number(track?.artist_id) === Number(req.user.id));
-        if (!track || (!canPreview && track.status !== "APPROVED")) {
+        if (!track || (!canPreview && (track.status !== "APPROVED" || !track.rights_reviewed_at))) {
             return res.status(404).json({ success: false, error: "Bài nhạc không tồn tại" });
         }
         if (!canPreview) {

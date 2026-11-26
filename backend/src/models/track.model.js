@@ -46,7 +46,7 @@ const TrackModel = {
           ) THEN TRUE ELSE FALSE END AS is_licensed_by_me
        FROM tracks tr
        JOIN pricing_tiers pt ON tr.tier_id = pt.id
-       WHERE tr.status = 'APPROVED'
+       WHERE tr.status = 'APPROVED' AND tr.rights_reviewed_at IS NOT NULL
          AND ($2 = '' OR tr.title ILIKE '%' || $2 || '%' OR tr.artist_name ILIKE '%' || $2 || '%')
          AND ($3 = '' OR tr.genre ILIKE '%' || $3 || '%')
          AND ($4 = '' OR pt.tier_code = UPPER($4))
@@ -83,6 +83,7 @@ const TrackModel = {
         previewStartSeconds = 30,
         previewDurationSeconds = 15,
         discountPercent = 0,
+        rightsDeclaration = null,
         thumbnailUrl,
         thumbnailPublicId = null,
         audioR2Key,
@@ -97,7 +98,8 @@ const TrackModel = {
         const discount = Number(discountPercent || 0);
         const currentPrice = Number((basePrice * (100 - discount)) / 100).toFixed(2);
 
-        const result = await db.query(
+        return db.withTransaction(async client => {
+        const result = await client.query(
             `INSERT INTO tracks (
         artist_id, tier_id, title, artist_name, genre,
         duration_seconds, preview_start_seconds, preview_duration_seconds,
@@ -124,7 +126,9 @@ const TrackModel = {
                 filePath,
             ],
         );
+        if (rightsDeclaration) return require('../modules/rights/service').attach(client,result.rows[0],artistId,rightsDeclaration);
         return result.rows[0];
+        });
     },
 
     async findByArtistId(artistId) {
@@ -214,20 +218,18 @@ const TrackModel = {
         return result.rows;
     },
 
-    async reviewTrackByAdmin(trackId, { status, rejectionReason = null }) {
-        const normalizedStatus = status.trim().toUpperCase();
-        const reason = normalizedStatus === "REJECTED" ? rejectionReason : null;
-
-        const result = await db.query(
-            `UPDATE tracks
-       SET status = $1,
-           rejection_reason = $2,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = $3
-       RETURNING *`,
-            [normalizedStatus, reason, trackId],
-        );
-        return result.rows[0] || null;
+    async reviewTrackByAdmin(trackId, { status, rejectionReason = null, rightsConfirmed = false, reviewedBy }) {
+        const {fail}=require('../modules/licensing/policy');
+        const normalizedStatus = String(status).trim().toUpperCase();
+        if(!['APPROVED','REJECTED'].includes(normalizedStatus))throw fail(400,'Trạng thái duyệt không hợp lệ.');
+        if(normalizedStatus==='REJECTED' && (typeof rejectionReason!=='string'||rejectionReason.trim().length<1||rejectionReason.length>1000))throw fail(400,'Cần lý do từ chối (1–1000 ký tự).');
+        return db.withTransaction(async client=>{
+            const track=(await client.query('SELECT * FROM tracks WHERE id=$1 FOR UPDATE',[trackId])).rows[0];
+            if(!track)throw fail(404,'Không tìm thấy bài.');
+            if(normalizedStatus==='APPROVED')await require('../modules/rights/service').approve(client,track,reviewedBy,rightsConfirmed);
+            return (await client.query(`UPDATE tracks SET status=$2,rejection_reason=$3,updated_at=NOW() WHERE id=$1 RETURNING *`,
+              [trackId,normalizedStatus,normalizedStatus==='REJECTED'?rejectionReason.trim():null])).rows[0];
+        });
     },
 };
 

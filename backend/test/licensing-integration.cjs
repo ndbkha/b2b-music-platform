@@ -21,9 +21,11 @@ test('PostgreSQL licensing: pending, idempotency, payment, certificate, renewal,
   const {ensureLicensingSchema}=require('../src/config/migrate');
   assert.equal(await ensureLicensingSchema(db,{apply:true}),true);
   assert.equal(await ensureLicensingSchema(db,{apply:true}),false);
+  await require('../src/config/migrate').ensureRightsSchema(db,{apply:true});
   await db.query("INSERT INTO users(id,email,password_hash,full_name,role) VALUES(1,'admin@test.local','x','Admin','ADMIN'),(2,'artist@test.local','x','Artist','ARTIST'),(3,'business@test.local','x','Business','BUSINESS'),(4,'coowner@test.local','x','Coowner','ARTIST')");
   await db.query("INSERT INTO pricing_tiers(id,tier_code,tier_name,base_price) VALUES(1,'QA','QA',100000)");
   for(let id=1;id<=10;id++)await db.query("INSERT INTO tracks(id,artist_id,artist_name,tier_id,title,genre,audio_r2_key,file_path,status) VALUES($1,2,'QA Artist',1,$2,'QA','local/test.mp3','test.mp3','APPROVED')",[id,`QA song ${id}`]);
+  await db.query('UPDATE tracks SET rights_reviewed_at=NOW()');
   const orders=require('../src/modules/licensing/orders'),certs=require('../src/models/certificate.model');
   const intent={sub_id:1,business_name:'QA Business',tax_code:'0312345678',business_address:'QA address',area_m2:35,track_ids:Array.from({length:10},(_,i)=>i+1),accepted_terms:true,idempotency_key:crypto.randomUUID()};
   const created=await Promise.all([orders.create(3,intent),orders.create(3,intent)]);
@@ -55,7 +57,7 @@ test('PostgreSQL licensing: pending, idempotency, payment, certificate, renewal,
   assert.equal((await db.query('SELECT count(*)::int AS n FROM play_logs')).rows[0].n,5);
   const royalty=require('../src/modules/licensing/royalties');
   await assert.rejects(royalty.splits(1,[{user_id:2,share_bps:5000}]),{status:400});
-  await royalty.splits(1,[{user_id:2,share_bps:7500},{user_id:4,share_bps:2500}]);
+  await royalty.splits(1,[{user_id:2,right_type:'copyright',share_bps:7500},{user_id:4,right_type:'related_rights',share_bps:2500}]);
   await db.query("UPDATE license_orders SET paid_at='2025-01-15T00:00:00+07:00'");
   await db.query("UPDATE play_logs SET played_at='2025-01-15T00:00:00+07:00'");
   const settled=await royalty.settle(1,{period_month:'2025-01',tax_bps:1000,tax_policy_confirmed:true});

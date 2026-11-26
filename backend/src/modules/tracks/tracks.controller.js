@@ -226,10 +226,10 @@ exports.reviewTrackByAdmin = async (req, res) => {
             return valRes;
         }
 
-        return sendSuccess(res, await TrackModel.reviewTrackByAdmin(trackId, {status, rejectionReason: rejection_reason}));
+        return sendSuccess(res, await TrackModel.reviewTrackByAdmin(trackId, {status, rejectionReason: rejection_reason, rightsConfirmed:req.body.rights_confirmed, reviewedBy:req.user.id}));
     } catch (error) {
         printError(error);
-        return sendError(res, 500, "Gặp lỗi khi review nhạc");
+        return sendError(res, error.status || 500, error.status ? error.message : "Gặp lỗi khi review nhạc");
     }
 };
 

@@ -15,14 +15,17 @@ function periodBounds(month) {
   };
 }
 async function splits(songId, input) {
-  if (!Number.isSafeInteger(songId) || songId <= 0 || !Array.isArray(input) || !input.length || input.length > 100 || input.some(s => !Number.isSafeInteger(s.user_id) || s.user_id <= 0 || !Number.isInteger(s.share_bps) || s.share_bps <= 0) || new Set(input.map(s => s.user_id)).size !== input.length || input.reduce((sum, s) => sum + s.share_bps, 0) !== 10000) throw fail(400, 'Tổng đồng sở hữu phải bằng 100%, không lặp người nhận.');
+  if (!Number.isSafeInteger(songId)||songId<=0||songId>2147483647)throw fail(400,'Mã bài không hợp lệ.');
+  input=require('../rights/policy').validateSplits(input);
   return db.withTransaction(async client => {
-    const track = (await client.query('SELECT id FROM tracks WHERE id=$1 FOR UPDATE', [songId])).rows[0];
+    const track = (await client.query('SELECT id,auth_doc_id,rights_reviewed_at FROM tracks WHERE id=$1 FOR UPDATE', [songId])).rows[0];
     if (!track) throw fail(404, 'Không tìm thấy bài.');
+    if(!track.rights_reviewed_at)throw fail(409,'Cần duyệt hồ sơ quyền trước khi sửa tỷ lệ phân bổ.');
     const users = (await client.query("SELECT id FROM users WHERE id=ANY($1::int[]) AND role='ARTIST' AND is_active=TRUE", [input.map(s => s.user_id)])).rows;
     if (users.length !== input.length) throw fail(400, 'Người nhận phải là tài khoản nghệ sĩ đang hoạt động.');
     await client.query('DELETE FROM royalty_splits WHERE song_id=$1', [songId]);
-    for (const s of input) await client.query('INSERT INTO royalty_splits(song_id,user_id,share_bps) VALUES($1,$2,$3)', [songId, s.user_id, s.share_bps]);
+    for (const s of input) await client.query('INSERT INTO royalty_splits(song_id,user_id,share_bps,right_type) VALUES($1,$2,$3,$4)', [songId, s.user_id, s.share_bps,s.right_type]);
+    await client.query('UPDATE tracks SET rights_splits=$2 WHERE id=$1',[songId,JSON.stringify(input)]);
     return input;
   });
 }
@@ -53,11 +56,8 @@ async function settle(userId, body) {
       snapshot = [];
     for (let i = 0; i < counts.length; i++) {
       const track = counts[i];
-      let owners = (await client.query('SELECT user_id,share_bps FROM royalty_splits WHERE song_id=$1 ORDER BY user_id', [track.song_id])).rows;
-      if (!owners.length) owners = [{
-        user_id: track.artist_id,
-        share_bps: 10000
-      }];
+      let owners = (await client.query('SELECT user_id,share_bps,right_type FROM royalty_splits WHERE song_id=$1 ORDER BY user_id,right_type', [track.song_id])).rows;
+      if(!owners.length||owners.some(o=>o.right_type==='legacy_unclassified'))throw fail(409,'Cần phân loại đủ hai lớp quyền trước khi đối soát.');
       if (owners.reduce((sum, o) => sum + o.share_bps, 0) !== 10000) throw fail(409, 'Tổng đồng sở hữu của một bài không đủ 100%.');
       const shares = allocate(amounts[i], owners.map(o => o.share_bps));
       snapshot.push({

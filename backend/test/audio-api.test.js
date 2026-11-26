@@ -16,6 +16,8 @@ const routes = require("../src/modules/audio/audio.routes");
 
 const PackageOrders = require('../src/modules/licensing/orders');
 const originalPackageAccess = PackageOrders.hasAccess;
+const Rights = require('../src/modules/rights/service');
+const originalRightsValidation=Rights.validateSubmission;
 let packageAccess = false;
 const originals = {
     findById: UserModel.findById,
@@ -40,6 +42,7 @@ let baseUrl;
 
 before(async () => {
     PackageOrders.hasAccess = async () => packageAccess;
+    Rights.validateSubmission=async(user,body)=>require('../src/modules/rights/policy').validateDeclaration(body);
     UserModel.findById = async (id) => users[id] || null;
     TrackModel.findPricingTierById = async () => ({ id: 1, base_price: 100000, is_active: tierActive });
     TrackModel.create = async (values) => {
@@ -47,7 +50,7 @@ before(async () => {
         createArgs = values;
         return { id: 42, title: values.title, status: "PENDING", ...values };
     };
-    TrackModel.findById = async () => streamedTrack;
+    TrackModel.findById = async () => streamedTrack ? {rights_reviewed_at:new Date(),...streamedTrack}:null;
     SubscriptionModel.findActiveSubscription = async () => subscription;
     const app = express();
     app.use("/api", routes);
@@ -58,6 +61,7 @@ before(async () => {
 
 after(async () => {
     PackageOrders.hasAccess = originalPackageAccess;
+    Rights.validateSubmission=originalRightsValidation;
     UserModel.findById = originals.findById;
     TrackModel.findPricingTierById = originals.findTier;
     TrackModel.create = originals.create;
@@ -71,6 +75,9 @@ const token = (id) => jwt.sign({ sub: String(id) }, process.env.JWT_SECRET || "l
 const mp3 = Buffer.from([0x49, 0x44, 0x33, 0x04, 0, 0, 0, 0, 0, 0, 0xff, 0xfb, 0x90, 0x64]);
 const upload = (id, { bytes = mp3, name = "music.mp3", type = "audio/mpeg", title = "Music", tierId = "1", includeFile = true } = {}) => {
     const data = new FormData();
+    data.append('rights_attested','true');data.append('rights_clearance_type','in_house');
+    data.append('auth_doc_id','123e4567-e89b-42d3-a456-426614174000');
+    data.append('rights_splits',JSON.stringify([{user_id:1,right_type:'copyright',share_bps:5000},{user_id:1,right_type:'related_rights',share_bps:5000}]));
     if (includeFile) data.append("audio", new Blob([bytes], { type }), name);
     if (title !== null) data.append("title", title);
     if (tierId !== null) data.append("tier_id", tierId);

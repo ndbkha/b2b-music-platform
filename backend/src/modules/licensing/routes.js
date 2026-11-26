@@ -28,7 +28,23 @@ router.get('/plans', handle(async (_req, res) => res.json({
   data: (await db.query('SELECT * FROM subscription_plans WHERE active=TRUE ORDER BY price,id')).rows
 })));
 router.get('/certificates/verify/:certificateCode', require('../certificates/certificates.controller').verify);
+const rights=require('../rights/service');
+router.get('/catalog',handle(async(_req,res)=>res.json({success:true,data:await rights.catalog()})));
 router.use(verifyAccessToken);
+const evidenceUpload=require('multer')({storage:require('multer').memoryStorage(),limits:{fileSize:10*1024*1024,files:1}}).single('document');
+router.post('/rights/documents',requireRoles('ARTIST'),(req,res,next)=>evidenceUpload(req,res,error=>{
+ if(error)return res.status(error.code==='LIMIT_FILE_SIZE'?413:400).json({success:false,error:'Hồ sơ phải là một PDF không quá 10 MB.'});next();
+}),handle(async(req,res)=>res.status(201).json({success:true,data:await rights.saveDocument(req.user.id,req.file)})));
+router.get('/tracks/:id/rights-document',requireRoles('ARTIST','ADMIN'),handle(async(req,res)=>{
+ const id=Number(req.params.id);if(!Number.isInteger(id)||id<=0||id>2147483647)throw fail(400,'Mã bài không hợp lệ.');
+ const file=await rights.documentFor(id,req.user);
+ res.set('Content-Security-Policy',"sandbox; default-src 'none'");res.set('X-Content-Type-Options','nosniff');
+ res.download(file,`rights-${id}.pdf`);
+}));
+router.put('/tracks/:id/rights',requireRoles('ARTIST'),handle(async(req,res)=>{
+ const id=Number(req.params.id);if(!Number.isInteger(id)||id<=0||id>2147483647)throw fail(400,'Mã bài không hợp lệ.');
+ const track=await rights.resubmit(id,req.user.id,req.body);res.json({success:true,data:{id:track.id,status:track.status}});
+}));
 router.get('/orders', requireRoles('BUSINESS', 'ADMIN'), handle(async (req, res) => res.json({
   success: true,
   data: await orders.list(req.user)

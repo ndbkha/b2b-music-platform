@@ -8,7 +8,7 @@ const Subscription = require('../../models/subscription.model');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function checkAccess(userId, trackId) {
   if (!Number.isInteger(trackId) || trackId <= 0 || trackId > 2147483647) throw fail(400, 'Mã bài không hợp lệ.');
-  const track = (await db.query("SELECT id FROM tracks WHERE id=$1 AND status='APPROVED'", [trackId])).rows[0];
+  const track = (await db.query("SELECT id FROM tracks WHERE id=$1 AND status='APPROVED' AND rights_reviewed_at IS NOT NULL", [trackId])).rows[0];
   if (!track) throw fail(404, 'Không tìm thấy bài đã duyệt.');
   if (await orders.hasAccess(userId, trackId)) return;
   if (!(await Subscription.findActiveSubscription(userId, trackId))) throw fail(403, 'Không có quyền phát bài này.');
