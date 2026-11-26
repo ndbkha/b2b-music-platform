@@ -52,6 +52,13 @@ Muốn xóa cả dữ liệu database local:
 docker compose down -v
 ```
 
+## Tài liệu mô hình kinh doanh
+
+- [Mô tả dự án, nghiệp vụ và cách định giá](docs/mo-ta-du-an-va-mo-hinh-kinh-doanh.md).
+- [Bản Word có thể chỉnh sửa](docs/mo-ta-du-an-va-mo-hinh-kinh-doanh.docx).
+
+Tài liệu gồm 22 phần, phân biệt chức năng MVP, chính sách giá đang có và các giả định cần chốt khi viết thiết kế business.
+
 ## Nội dung giấy phép sử dụng nhạc
 
 - [Báo cáo rà soát chức năng và nội dung giấy phép](docs/ra-soat-giay-phep-su-dung-nhac.md).
