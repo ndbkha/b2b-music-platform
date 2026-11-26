@@ -87,6 +87,7 @@ const streamAudio = async (req, res) => {
             }
         }
 
+        if(!canPreview)await require('../licensing/leases').assertStream(req.user.id,trackId,req.headers['x-playback-device']);
         const filePath = resolveAudioPath(track.file_path);
         if (!filePath) return res.status(404).json({ success: false, error: "Không tìm thấy file nhạc" });
         let info;
@@ -122,7 +123,7 @@ const streamAudio = async (req, res) => {
         source.pipe(res);
     } catch (error) {
         console.error("Audio stream failed:", error);
-        if (!res.headersSent) return res.status(500).json({ success: false, error: "Không thể phát bài nhạc" });
+        if (!res.headersSent) return res.status(error.status || 500).json({ success: false, error: error.status ? error.message : "Không thể phát bài nhạc" });
         res.destroy(error);
     }
 };

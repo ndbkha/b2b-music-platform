@@ -3,11 +3,14 @@ export const backendUrl = (
   process.env.NEXT_PUBLIC_API_URL ||
   "http://localhost:8080"
 ).replace(/\/$/, "");
+export const deviceCookie = "b2b_player_device";
 export const sessionCookie = "b2b_player_token";
 export function headersFor(request) {
   const cookie = request.cookies.get(sessionCookie)?.value;
   const headers = new Headers();
   if (cookie) headers.set("Authorization", `Bearer ${cookie}`);
+  const device=request.cookies.get(deviceCookie)?.value;
+  if(device)headers.set("X-Playback-Device",device);
   if (request.headers.has("cookie"))
     headers.set("Cookie", request.headers.get("cookie"));
   return headers;

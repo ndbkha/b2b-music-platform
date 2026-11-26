@@ -8,15 +8,17 @@ const printError = (error) => {
 };
 
 // Storage locations are for the stream service, never browser metadata.
-const publicTrack = (value) => {
+const publicTrack = (value, includeRights = false) => {
     if (!value || typeof value !== 'object') return value;
     const { file_path, audio_r2_key, ...visible } = value;
-    return visible;
+    if(includeRights)return visible;
+    const {auth_doc_id,auth_doc_url,rights_splits,rights_attested_at,rights_reviewed_by,...publicFields}=visible;
+    return publicFields;
 };
-const sendSuccess = (res, data) => {
+const sendSuccess = (res, data, includeRights = false) => {
     return res.status(200).json({
         success: true,
-        data: Array.isArray(data) ? data.map(publicTrack) : publicTrack(data)
+        data: Array.isArray(data) ? data.map(row=>publicTrack(row,includeRights)) : publicTrack(data,includeRights)
     })
 }
 
@@ -159,7 +161,7 @@ exports.create = async (req, res) => {
 exports.findByArtistId = async (req, res) => {
     try {
         const artistId = req.user.id;
-        return sendSuccess(res, await TrackModel.findByArtistId(artistId));
+        return sendSuccess(res, await TrackModel.findByArtistId(artistId),true);
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi tìm nhạc");
@@ -209,7 +211,7 @@ exports.updatePricingByArtist = async (req, res) => {
 
 exports.findAllForAdmin = async (req, res) => {
     try {
-        return sendSuccess(res, await TrackModel.findAllForAdmin(req.query));
+        return sendSuccess(res, await TrackModel.findAllForAdmin(req.query),true);
     } catch (error) {
         printError(error);
         return sendError(res, 500, "Gặp lỗi khi tìm kiếm");
@@ -228,7 +230,7 @@ exports.reviewTrackByAdmin = async (req, res) => {
 
         return sendSuccess(res, await TrackModel.reviewTrackByAdmin(trackId, {status, rejectionReason: rejection_reason, rightsConfirmed:req.body.rights_confirmed, reviewedBy:req.user.id}));
     } catch (error) {
-        printError(error);
+        if(!error.status)printError(error);
         return sendError(res, error.status || 500, error.status ? error.message : "Gặp lỗi khi review nhạc");
     }
 };

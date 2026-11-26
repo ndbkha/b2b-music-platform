@@ -18,6 +18,7 @@ const PackageOrders = require('../src/modules/licensing/orders');
 const originalPackageAccess = PackageOrders.hasAccess;
 const Rights = require('../src/modules/rights/service');
 const originalRightsValidation=Rights.validateSubmission;
+const Leases=require('../src/modules/licensing/leases'),originalLeaseCheck=Leases.assertStream;
 let packageAccess = false;
 const originals = {
     findById: UserModel.findById,
@@ -41,6 +42,7 @@ let server;
 let baseUrl;
 
 before(async () => {
+    Leases.assertStream=async()=>{};
     PackageOrders.hasAccess = async () => packageAccess;
     Rights.validateSubmission=async(user,body)=>require('../src/modules/rights/policy').validateDeclaration(body);
     UserModel.findById = async (id) => users[id] || null;
@@ -60,6 +62,7 @@ before(async () => {
 });
 
 after(async () => {
+    Leases.assertStream=originalLeaseCheck;
     PackageOrders.hasAccess = originalPackageAccess;
     Rights.validateSubmission=originalRightsValidation;
     UserModel.findById = originals.findById;

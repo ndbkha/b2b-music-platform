@@ -11,3 +11,8 @@ test('a valid declaration requires explicit attestation, evidence id and clearan
  assert.equal(validateDeclaration(body).rights_clearance_type,'in_house');
  for(const change of [{rights_attested:false},{auth_doc_id:'https://host/file.pdf'},{rights_clearance_type:'unknown'},{rights_splits:[]}])assert.throws(()=>validateDeclaration({...body,...change}),{status:400});
 });
+
+test('payout audit requires an actual date, rejects impossible or future dates before accessing the database',async()=>{
+ const {markPaid}=require('../src/modules/licensing/royalties');
+ for(const body of [{payment_ref:'TEST-REF'},{payment_ref:'TEST-REF',paid_at:'2025-02-30T00:00:00Z'},{payment_ref:'TEST-REF',paid_at:'2999-01-01T00:00:00Z'},{payment_ref:'FIRST',payment_reference:'SECOND',paid_at:'2025-01-01T00:00:00Z'}])await assert.rejects(markPaid(1,body,1),{status:400});
+});

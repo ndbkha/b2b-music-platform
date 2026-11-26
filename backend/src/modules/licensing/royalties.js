@@ -14,18 +14,20 @@ function periodBounds(month) {
     end
   };
 }
-async function splits(songId, input) {
+async function splits(songId, input, actorId) {
   if (!Number.isSafeInteger(songId)||songId<=0||songId>2147483647)throw fail(400,'Mã bài không hợp lệ.');
   input=require('../rights/policy').validateSplits(input);
+  if(!Number.isInteger(actorId))throw fail(400,'Thiếu người ghi nhận cập nhật tỷ lệ.');
   return db.withTransaction(async client => {
     const track = (await client.query('SELECT id,auth_doc_id,rights_reviewed_at FROM tracks WHERE id=$1 FOR UPDATE', [songId])).rows[0];
     if (!track) throw fail(404, 'Không tìm thấy bài.');
     if(!track.rights_reviewed_at)throw fail(409,'Cần duyệt hồ sơ quyền trước khi sửa tỷ lệ phân bổ.');
-    const users = (await client.query("SELECT id FROM users WHERE id=ANY($1::int[]) AND role='ARTIST' AND is_active=TRUE", [input.map(s => s.user_id)])).rows;
-    if (users.length !== input.length) throw fail(400, 'Người nhận phải là tài khoản nghệ sĩ đang hoạt động.');
+    const users = (await client.query("SELECT id FROM users WHERE id=ANY($1::int[]) AND role='ARTIST' AND is_active=TRUE", [[...new Set(input.map(s => s.user_id))]])).rows;
+    if (users.length !== new Set(input.map(s=>s.user_id)).size) throw fail(400, 'Người nhận phải là tài khoản nghệ sĩ đang hoạt động.');
     await client.query('DELETE FROM royalty_splits WHERE song_id=$1', [songId]);
     for (const s of input) await client.query('INSERT INTO royalty_splits(song_id,user_id,share_bps,right_type) VALUES($1,$2,$3,$4)', [songId, s.user_id, s.share_bps,s.right_type]);
     await client.query('UPDATE tracks SET rights_splits=$2 WHERE id=$1',[songId,JSON.stringify(input)]);
+    await client.query("INSERT INTO rights_review_events(track_id,actor_id,action,auth_doc_id,declaration) VALUES($1,$2,'SPLITS_UPDATED',$3,$4)",[songId,actorId,track.auth_doc_id,JSON.stringify(input)]);
     return input;
   });
 }
@@ -69,13 +71,15 @@ async function settle(userId, body) {
           amount: shares[j]
         }))
       });
+      const countedOwners=new Set();
       owners.forEach((o, j) => {
         const r = recipients.get(o.user_id) || {
           gross: 0,
           plays: 0
         };
         r.gross += shares[j];
-        r.plays += track.count;
+        if(!countedOwners.has(o.user_id))r.plays += track.count;
+        countedOwners.add(o.user_id);
         recipients.set(o.user_id, r);
       });
     }
@@ -91,7 +95,13 @@ async function settle(userId, body) {
     return result;
   });
 }
-async function markPaid(payoutId, reference) {
+async function markPaid(payoutId, body, recordedBy) {
+  const reference=body?.payment_ref ?? body?.payment_reference;
+  if(body?.payment_ref&&body?.payment_reference&&body.payment_ref!==body.payment_reference)throw fail(400,'Hai mã tham chiếu không khớp.');
+  const inputDate=body?.paid_at;
+  const paidAt=new Date(inputDate);
+  const calendarDate=typeof inputDate==='string'?new Date(inputDate.slice(0,10)+'T00:00:00Z'):new Date(NaN);
+  if(typeof inputDate!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(inputDate)||!Number.isFinite(paidAt.getTime())||!Number.isFinite(calendarDate.getTime())||calendarDate.toISOString().slice(0,10)!==inputDate.slice(0,10)||paidAt>new Date()||!Number.isInteger(recordedBy))throw fail(400,'Cần ngày giờ chuyển khoản thực tế có múi giờ, không được ở tương lai.');
   if (!Number.isSafeInteger(payoutId) || payoutId <= 0 || payoutId > 2147483647 || typeof reference !== 'string' || reference.trim().length < 5 || reference.trim().length > 255) throw fail(400, 'Mã khoản chi hoặc tham chiếu chuyển tiền không hợp lệ.');
   return db.withTransaction(async client => {
     const target = (await client.query('SELECT artist_id FROM payouts WHERE id=$1', [payoutId])).rows[0];
@@ -99,9 +109,12 @@ async function markPaid(payoutId, reference) {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`payout:${target.artist_id}`]);
     const pending = (await client.query("SELECT * FROM payouts WHERE artist_id=$1 AND status='pending' ORDER BY period_month,id FOR UPDATE", [target.artist_id])).rows;
     if (!pending.some(p => p.id === payoutId)) throw fail(409, 'Khoản này đã chi trả.');
+    for(const row of pending){
+      if(paidAt<periodBounds(row.period_month).end)throw fail(400,'Ngày chuyển tiền không được trước khi các kỳ được chi trả kết thúc.');
+    }
     const total = pending.reduce((sum, p) => sum + BigInt(p.net_amount), 0n);
     if (total < 200000n) throw fail(409, 'Số dư chưa đạt 200.000 VNĐ.');
-    const updated = await client.query("UPDATE payouts SET status='paid',eligible=TRUE,payment_reference=$2,paid_at=NOW() WHERE id=ANY($1::int[]) RETURNING *", [pending.map(p => p.id), reference.trim()]);
+    const updated = await client.query("UPDATE payouts SET status='paid',eligible=TRUE,payment_reference=$2,payment_ref=$2,paid_at=$3,recorded_at=NOW(),recorded_by=$4 WHERE id=ANY($1::int[]) RETURNING *", [pending.map(p => p.id), reference.trim(),paidAt,recordedBy]);
     return {
       total_amount: total.toString(),
       payouts: updated.rows

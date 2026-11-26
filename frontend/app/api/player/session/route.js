@@ -3,6 +3,7 @@ import {
   backendUrl,
   errorResponse,
   sessionCookie,
+  deviceCookie,
   validOrigin,
 } from "../../../../lib/player-server";
 export async function POST(request) {
@@ -31,7 +32,7 @@ export async function POST(request) {
     if (body?.track_id && body.count_plays === true) {
       const started = await fetch(`${backendUrl}/api/v1/play-sessions`, {
         method: 'POST', headers: { Authorization: authorization, 'Content-Type': 'application/json' },
-        body: JSON.stringify({track_id: body.track_id}), cache: 'no-store',
+        body: JSON.stringify({track_id: body.track_id,device_id:body.device_id}), cache: 'no-store',
         signal: AbortSignal.timeout(15000), redirect: 'error',
       });
       const payload = await started.json();
@@ -46,6 +47,7 @@ export async function POST(request) {
       path: "/api/player",
       maxAge: 3600,
     });
+    if(playbackId)output.cookies.set(deviceCookie,body.device_id,{httpOnly:true,sameSite:'strict',secure:new URL(request.url).protocol==='https:',path:'/api/player',maxAge:3600});
     output.headers.set("Cache-Control", "no-store");
     return output;
   } catch {
@@ -62,5 +64,6 @@ export async function DELETE(request) {
     path: "/api/player",
     maxAge: 0,
   });
+  response.cookies.set(deviceCookie,"",{httpOnly:true,sameSite:'strict',path:'/api/player',maxAge:0});
   return response;
 }

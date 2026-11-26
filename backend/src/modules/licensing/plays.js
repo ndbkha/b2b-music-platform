@@ -13,13 +13,15 @@ async function checkAccess(userId, trackId) {
   if (await orders.hasAccess(userId, trackId)) return;
   if (!(await Subscription.findActiveSubscription(userId, trackId))) throw fail(403, 'Không có quyền phát bài này.');
 }
-async function start(userId, trackId) {
+async function start(userId, trackId, deviceId) {
+  if(!require('../rights/policy').UUID.test(deviceId||''))throw fail(400,'Mã thiết bị không hợp lệ.');
   await checkAccess(userId, trackId);
-  const id = crypto.randomUUID();
-  await db.query('INSERT INTO playback_sessions(id,user_id,track_id) VALUES($1,$2,$3)', [id, userId, trackId]);
-  return {
-    playback_id: id
-  };
+  const id=crypto.randomUUID();
+  await db.withTransaction(async client=>{
+    await client.query('INSERT INTO playback_sessions(id,user_id,track_id,device_id) VALUES($1,$2,$3,$4)',[id,userId,trackId,deviceId]);
+    await require('./leases').reserve(client,userId,trackId,deviceId,id);
+  });
+  return {playback_id:id};
 }
 async function record(userId, body) {
   const trackId = Number(body.track_id),
@@ -32,6 +34,7 @@ async function record(userId, body) {
     const session = (await client.query(`SELECT *,EXTRACT(EPOCH FROM (NOW()-started_at)) AS elapsed FROM playback_sessions
             WHERE id=$1 AND user_id=$2 AND track_id=$3 FOR UPDATE`, [body.playback_id, userId, trackId])).rows[0];
     if (!session) throw fail(400, 'Phiên nghe không hợp lệ.');
+    await require('./leases').assertStream(userId,trackId,session.device_id,body.playback_id);
     if (Number(session.elapsed) < seconds || Number(session.elapsed) > 86400) throw fail(400, 'Thời gian phiên nghe không khớp.');
     if ((await client.query('SELECT id FROM play_logs WHERE playback_id=$1', [body.playback_id])).rowCount) return {
       recorded: true,

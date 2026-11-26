@@ -47,7 +47,7 @@ async function approve(client,track,userId,confirmed){
  if(confirmed!==true)throw fail(400,'Admin cần xác nhận đã đọc và kiểm tra hồ sơ ủy quyền của cả hai lớp quyền.');
  if(!track.rights_attested_at||!track.auth_doc_id||!['full_cleared','in_house'].includes(track.rights_clearance_type))throw fail(409,'Bản nhạc chưa đủ hồ sơ hai lớp quyền; nghệ sĩ cần bổ sung.');
  const splits=validateSplits(track.rights_splits);
- await documentFor(track.id,{id:userId,role:'ADMIN'}).then(file=>fs.access(file));
+ try{await documentFor(track.id,{id:userId,role:'ADMIN'}).then(file=>fs.access(file));}catch{throw fail(409,'Hồ sơ PDF không còn sẵn có; nghệ sĩ cần nộp lại trước khi duyệt.');}
  await client.query('DELETE FROM royalty_splits WHERE song_id=$1',[track.id]);
  for(const s of splits)await client.query('INSERT INTO royalty_splits(song_id,user_id,right_type,share_bps) VALUES($1,$2,$3,$4)',[track.id,s.user_id,s.right_type,s.share_bps]);
  await client.query('UPDATE tracks SET rights_reviewed_at=NOW(),rights_reviewed_by=$2 WHERE id=$1',[track.id,userId]);

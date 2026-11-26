@@ -27,7 +27,9 @@ export function PlayerProvider({ children }) {
   const audioRef = useRef(null),
     activeRef = useRef(null),
     sessionRef = useRef(null),
-    generation = useRef(0);
+    generation = useRef(0),
+    deviceRef=useRef(null),
+    serverPlaybackRef=useRef(null);
   const queueRef = useRef([]),
     retryAt = useRef(0),
     stopRef = useRef(null);
@@ -46,7 +48,13 @@ export function PlayerProvider({ children }) {
   const [streamReady, setStreamReady] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const resetAnchor = () => sessionRef.current?.resetAnchor();
+  const leaseRequest=async(action,id)=>{
+    const response=await fetch('/api/player/lease',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,playback_id:id}),keepalive:action==='release'});
+    const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Phiên phát không còn hiệu lực.');
+  };
+  const releaseLease=()=>{const id=serverPlaybackRef.current;serverPlaybackRef.current=null;if(id)void leaseRequest('release',id).catch(()=>{});};
   const stop = useCallback(() => {
+    releaseLease();
     generation.current++;
     audioRef.current.pause();
     audioRef.current.removeAttribute("src");
@@ -77,6 +85,7 @@ export function PlayerProvider({ children }) {
       const nextTrack = metadata(input),
         nextGeneration = ++generation.current,
         media = audioRef.current;
+      releaseLease();
       media.pause();
       media.removeAttribute("src");
       media.load();
@@ -109,10 +118,11 @@ export function PlayerProvider({ children }) {
       try {
         const token = getToken();
         if (!token) throw new Error("Vui lòng đăng nhập để phát nhạc.");
+        deviceRef.current ||= crypto.randomUUID();
         const response = await fetch("/api/player/session", {
           method: "POST",
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({track_id: nextTrack.id, count_plays: normalizeRole(user.role) === 'client'}),
+          body: JSON.stringify({track_id: nextTrack.id, count_plays: normalizeRole(user.role) === 'client',device_id:deviceRef.current}),
           signal: AbortSignal.timeout(20000),
         });
         if (!response.ok) {
@@ -121,6 +131,7 @@ export function PlayerProvider({ children }) {
         }
         const sessionData = await response.json();
         if (generation.current !== nextGeneration) return;
+        serverPlaybackRef.current=sessionData.playback_id;
         if (sessionData.playback_id) sessionRef.current = createListenSession(sessionData.playback_id, {countPlays: true});
         media.src = `/api/player/tracks/${encodeURIComponent(nextTrack.id)}/stream`;
         media.load();
@@ -180,9 +191,10 @@ export function PlayerProvider({ children }) {
     }
     try {
       setError("");
+      if(serverPlaybackRef.current)await leaseRequest("heartbeat",serverPlaybackRef.current);
       await media.play();
-    } catch {
-      setError("Không thể tiếp tục phát. Hãy thử chọn lại bài hát.");
+    } catch (error) {
+      setError(error.message||"Không thể tiếp tục phát. Hãy thử chọn lại bài hát.");
       setIsPlaying(false);
     }
   }, [playTrack]);
@@ -238,6 +250,17 @@ export function PlayerProvider({ children }) {
     }, 250);
     return () => clearInterval(timer);
   }, [sample]);
+  useEffect(()=>{
+    if(!isPlaying||!serverPlaybackRef.current)return;
+    let cancelled=false;
+    const beat=async()=>{const id=serverPlaybackRef.current;try{if(id)await leaseRequest('heartbeat',id);}catch(error){if(!cancelled&&serverPlaybackRef.current===id){audioRef.current.pause();setError(error.message);}}};
+    const timer=setInterval(beat,15000);
+    return()=>{cancelled=true;clearInterval(timer);};
+  },[isPlaying,track?.id]);
+  useEffect(()=>{
+    const release=()=>releaseLease();window.addEventListener('pagehide',release);
+    return()=>{window.removeEventListener('pagehide',release);release();};
+  },[]);
   useEffect(() => {
     audioRef.current.volume = muted ? 0 : Math.max(0, Math.min(1, volume));
   }, [volume, muted]);
@@ -334,6 +357,7 @@ export function PlayerProvider({ children }) {
         onSeeked={resetAnchor}
         onRateChange={resetAnchor}
         onEnded={() => {
+          releaseLease();
           resetAnchor();
           setIsPlaying(false);
           next();
