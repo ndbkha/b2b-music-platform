@@ -129,6 +129,7 @@
   }
 
   html {
+    -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -169,6 +170,10 @@
     color: inherit;
   }
 
+  button, a, [role="button"] { touch-action: manipulation; }
+  button, [role="button"] { user-select: none; -webkit-user-select: none; }
+  fieldset { min-inline-size: 0; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-500); flex-shrink: 0; }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -272,6 +277,7 @@
 
   /* ── Form ───────────────────────────────────────────────── */
   .field {
+    min-width: 0;
     @apply flex flex-col gap-1.5;
   }
   .field-label {
@@ -285,6 +291,7 @@
   }
 
   .input {
+    min-width: 0;
     @apply h-10 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]
       px-3 text-sm text-[var(--fg)] transition-colors duration-[var(--dur-fast)]
       placeholder:text-[var(--fg-subtle)];
@@ -415,4 +422,15 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Forms remain readable without triggering focus zoom on touch devices. */
+@media (hover: none) and (pointer: coarse) {
+  .input, .select, .textarea { font-size: 16px; }
+  .btn-sm, .btn-icon { min-height: 44px; }
+  .btn-icon { min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+  .btn:active:not(:disabled) { transform: none; }
 }
