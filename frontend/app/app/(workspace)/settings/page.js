@@ -11,14 +11,14 @@ import { IconMoon, IconSun } from "@/components/icons";
 export default function SettingsPage() {
   const { user, refresh } = useAuth();
   const { theme, toggle } = useTheme();
-  const [displayName, setDisplayName] = useState(user?.display_name || "");
+  const [displayName, setDisplayName] = useState(user?.full_name || "");
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setDisplayName(user?.display_name || "");
-  }, [user?.display_name]);
+    setDisplayName(user?.full_name || "");
+  }, [user?.full_name]);
 
   async function onSave(event) {
     event.preventDefault();
@@ -26,7 +26,7 @@ export default function SettingsPage() {
     setSaved(false);
     setSaving(true);
     try {
-      await api.patch("/api/auth/me", { displayName: displayName.trim() });
+      await api.put("/api/auth/profile", { full_name: displayName.trim() });
       await refresh();
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
@@ -45,16 +45,16 @@ export default function SettingsPage() {
         <Card panel className="p-5">
           <h2 className="text-base font-bold">Hồ sơ</h2>
           <div className="mt-5 flex items-center gap-4">
-            <Avatar name={user?.display_name} size={56} />
+            <Avatar name={user?.full_name} size={56} />
             <div>
-              <Button pill variant="secondary" size="sm">Đổi ảnh</Button>
-              <p className="mt-1.5 text-xs text-[var(--fg-subtle)]">PNG hoặc JPG, tối đa 2 MB.</p>
+              <p className="text-sm font-medium">{user?.full_name || "Hồ sơ cá nhân"}</p>
+              <p className="mt-1.5 text-xs text-[var(--fg-subtle)]">Ảnh đại diện được tạo từ tên của bạn.</p>
             </div>
           </div>
           <form onSubmit={onSave} className="mt-6 space-y-4">
             <Field label="Họ và tên" htmlFor="s-name">
               <input
-                id="s-name"
+                id="s-name" required maxLength={255}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 className="input"

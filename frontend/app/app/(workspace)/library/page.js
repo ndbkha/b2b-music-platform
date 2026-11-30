@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { normalizeRole } from "@/lib/roles";
 import { useAuth } from "@/lib/auth";
 import { loadLibraryTracks } from "@/lib/track-library.mjs";
 import { Button, Card, PageHeader, Tabs } from "@/components/ui";
@@ -18,6 +18,8 @@ const TABS = [
 
 export default function LibraryPage() {
   const { user } = useAuth();
+  const artist = normalizeRole(user?.role) === "artist";
+  const business = normalizeRole(user?.role) === "client";
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const [tracks, setTracks] = useState([]);
@@ -43,32 +45,22 @@ export default function LibraryPage() {
     return () => clearTimeout(t);
   }, [load, query]);
 
-  async function handleDelete(track) {
-    if (!window.confirm(`Xoá "${track.title}"? Hành động này không thể hoàn tác.`)) return;
-    try {
-      await api.delete(`/api/tracks/${track.id}`);
-      setTracks((prev) => prev.filter((t) => t.id !== track.id));
-    } catch (err) {
-      window.alert(err.message);
-    }
-  }
-
   return (
     <>
       <PageHeader
         title="Thư viện"
-        subtitle="Tất cả bài hát trong thư viện của bạn. Chọn nút phát để nghe ngay."
+        subtitle={business ? "Khám phá nhạc đã duyệt. Phát đầy đủ khi có giấy phép còn hiệu lực cho bài hát." : "Theo dõi bản nhạc và trạng thái xét duyệt hồ sơ quyền."}
         action={
-          <Button as={Link} href="/app/uploads" pill>
-            <IconUpload size={17} aria-hidden="true" />
-            Tải lên
+          <Button as={Link} href={artist ? "/app/uploads" : business ? "/pricing" : "/admin/review"} pill>
+            {artist && <IconUpload size={17} aria-hidden="true" />}
+            {artist ? "Tải lên" : business ? "Chọn gói cấp phép" : "Duyệt nội dung"}
           </Button>
         }
       />
 
       <Card panel>
         <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <Tabs items={TABS} active={tab} onChange={setTab} ariaLabel="Lọc theo trạng thái" />
+          {!business && <Tabs items={TABS} active={tab} onChange={setTab} ariaLabel="Lọc theo trạng thái" />}
           <label className="relative sm:w-72">
             <span className="sr-only">Tìm theo tiêu đề hoặc nghệ sĩ</span>
             <IconSearch
@@ -94,8 +86,7 @@ export default function LibraryPage() {
         ) : <TrackTable
           tracks={tracks}
           loading={loading}
-          showStatus
-          onDelete={handleDelete}
+          showStatus={!business}
           caption="Bảng danh sách bản ghi nhạc trong thư viện"
           emptyTitle="Không có kết quả phù hợp"
           emptyDescription="Thử đổi bộ lọc hoặc từ khoá tìm kiếm."
