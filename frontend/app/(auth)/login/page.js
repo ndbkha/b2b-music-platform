@@ -8,12 +8,13 @@ import AuthLayout from "@/components/auth-layout";
 import { Button, Field } from "@/components/ui";
 import { IconAlert, IconArrowRight, IconCheck } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
-import { getRoleConfig } from "@/lib/roles";
+import {checkoutReturnPath} from "@/lib/licensing-ui.mjs";
+import { getRoleConfig, normalizeRole } from "@/lib/roles";
 
 const HIGHLIGHTS = [
-  "Một thư viện nghe nhạc riêng cho bạn",
-  "Playback liên tục với hàng đợi thông minh",
-  "Lưu lại playlist và những bài hát yêu thích",
+  "Nhạc đã có hồ sơ quyền được kiểm tra",
+  "Giấy phép gắn với cơ sở và thời hạn sử dụng",
+  "Chứng nhận PDF và mã QR để đối chiếu",
 ];
 
 function LoginForm() {
@@ -46,7 +47,7 @@ function LoginForm() {
     setSubmitting(true);
     try {
       const user = await login(email.trim(), password);
-      router.push(getRoleConfig(user.role).home || next);
+      router.push((normalizeRole(user.role)==="client"&&checkoutReturnPath(next))||getRoleConfig(user.role).home);
     } catch (err) {
       setError(err.message || "Không thể đăng nhập. Vui lòng thử lại.");
     } finally {
@@ -150,7 +151,7 @@ export default function LoginPage() {
   return (
     <AuthLayout
       title="Đăng nhập"
-      subtitle="Đăng nhập để tiếp tục nghe nhạc."
+      subtitle="Quản lý bản nhạc, giấy phép và cơ sở của bạn."
       aside={
         <>
           <h2 className="text-3xl leading-tight tracking-tight">

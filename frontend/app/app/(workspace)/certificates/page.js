@@ -83,9 +83,13 @@ export default function CertificatesPage() {
 
   return (
     <>
-      <OrderHistory />
+      <OrderHistory title="Giấy chứng nhận" />
+      <details className="mt-8 rounded-[var(--radius-lg)] border border-[var(--border)] p-4">
+      <summary className="cursor-pointer text-sm font-semibold">Chứng nhận từng bài trước đây ({licenses.length})</summary>
+      <div className="mt-4">
       <PageHeader
         title="Chứng nhận từng bài (đơn cũ)"
+        as="h2"
         subtitle="Giấy chứng nhận bản quyền sử dụng nhạc được cấp sau mỗi đơn hàng đã thanh toán."
         action={
           licenses.length ? (
@@ -198,6 +202,8 @@ export default function CertificatesPage() {
           {downloadError}
         </p>
       ) : null}
+      </div>
+      </details>
     </>
   );
 }

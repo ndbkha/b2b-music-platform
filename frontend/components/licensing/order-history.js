@@ -1,0 +1,40 @@
+"use client";
+import {useCallback,useEffect,useRef,useState} from 'react';
+import Link from 'next/link';
+import {api} from '@/lib/api';
+import {Badge,Button,Card,PageHeader} from '@/components/ui';
+import {date,money,orderState} from '@/lib/licensing-ui.mjs';
+import {LoadingCards,LoadError,Notice} from './feedback';
+const FILTERS=[['all','Tất cả trạng thái'],['awaiting_payment','Chờ xác nhận thanh toán'],['scheduled','Đã trả tiền, chờ đến hạn'],['active','Đang hiệu lực'],['expired','Hết hạn'],['revoked','Đã thu hồi']];
+function OrderCard({order,admin,busy,mockEnabled,onActivate,onDownload}) {
+  const state=orderState(order),tracks=order.tracks||[],sites=order.locations||[];
+  return <Card className="min-w-0 space-y-4 p-4 sm:p-6"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><h2 className="font-semibold [overflow-wrap:anywhere]">{order.plan_name} · {order.business_name}</h2><p className="mt-1 break-all font-mono text-xs text-[var(--fg-subtle)]">{order.order_code}</p></div><Badge tone={state.tone}>{state.label}</Badge></div>
+    <dl className="grid gap-3 text-sm sm:grid-cols-3"><div><dt className="text-[var(--fg-muted)]">Giá trị đơn</dt><dd className="mt-1 font-semibold tabular-nums">{money(order.price)}</dd></div><div><dt className="text-[var(--fg-muted)]">Phạm vi</dt><dd className="mt-1">{sites.length} cơ sở · {order.track_limit===null?'Toàn danh mục':`${tracks.length} bài`} · {order.max_concurrent_streams} luồng</dd></div><div><dt className="text-[var(--fg-muted)]">Thời hạn</dt><dd className="mt-1 tabular-nums">{order.paid_at?`${date(order.start_date)} – ${date(order.end_date)}`:`${order.duration_months} tháng sau kích hoạt`}</dd></div></dl>
+    {state.key==='awaiting_payment'&&<p className="text-sm text-[var(--fg-muted)]">Đã lưu đơn, chưa có quyền phát từ gói này. {admin?'Đối chiếu khoản đã nhận trước khi kích hoạt.':'Quản trị viên sẽ kích hoạt sau khi đối chiếu và xác nhận thanh toán.'}</p>}
+    {state.key==='scheduled'&&<p className="text-sm text-[var(--fg-muted)]">Đơn này đã thanh toán và sẽ bắt đầu vào {date(order.start_date)}. Bạn không cần thanh toán lại.</p>}
+    <details className="rounded-[var(--radius-md)] border border-[var(--border)] p-3 text-sm"><summary className="cursor-pointer font-medium">Xem cơ sở và danh sách bài</summary><div className="mt-3 space-y-2 text-[var(--fg-muted)]">{sites.map((site,i)=><p key={i} className="[overflow-wrap:anywhere]">{site.address} · {site.area_m2} m²</p>)}{tracks.length>0&&<ul className="mt-3 list-inside list-disc space-y-1 [overflow-wrap:anywhere]">{tracks.map(t=><li key={t.id}>{t.title}{t.artist_name?` · ${t.artist_name}`:''}</li>)}</ul>}</div></details>
+    <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-4">
+      {state.key==='awaiting_payment'&&admin&&<Button type="button" className="whitespace-normal" disabled={busy} onClick={()=>onActivate(order,false)}>{busy?'Đang xác nhận…':'Xác nhận thanh toán và kích hoạt'}</Button>}
+      {state.key==='awaiting_payment'&&!admin&&mockEnabled&&<Button type="button" variant="secondary" className="whitespace-normal" disabled={busy} onClick={()=>onActivate(order,true)}>{busy?'Đang xác nhận…':'Xác nhận đã chuyển khoản (mô phỏng)'}</Button>}
+      {order.certificate_code&&<><Button type="button" variant="secondary" disabled={busy} onClick={()=>onDownload(order)}>{busy?'Đang xử lý…':'Tải PDF'}</Button><a className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" href={order.verify_url} target="_blank" rel="noreferrer">Xác minh QR</a>{!admin&&state.key!=='revoked'&&<Link className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" href={`/checkout?plan=${encodeURIComponent(order.plan_code)}&renewal=${order.id}`}>Gia hạn</Link>}{admin&&<Link href="/admin/certificates" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Quản lý / thu hồi chứng nhận</Link>}</>}
+    </div>
+  </Card>;
+}
+export function OrderHistory({admin=false,title}) {
+  const [orders,setOrders]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[actionError,setActionError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(null),[mockEnabled,setMockEnabled]=useState(false),[search,setSearch]=useState(''),[status,setStatus]=useState('all'),[limit,setLimit]=useState(20);
+  const pending=useRef(false);
+  const load=useCallback(async()=>{setLoading(true);setError('');try{const p=await api.get('/api/v1/orders');if(!Array.isArray(p.data))throw Error('Chưa đọc được danh sách đơn.');setOrders(p.data);if(!admin){const plans=await api.get('/api/v1/plans',{auth:false}).catch(()=>null);setMockEnabled(plans?.mock_payments_enabled===true);}}catch(e){setError(e.message);}finally{setLoading(false);}},[admin]);
+  useEffect(()=>{load();},[load]);
+  async function activate(order,mock){if(pending.current)return;pending.current=true;setBusy(order.id);setActionError('');setNotice('');try{await api.post(mock?`/api/v1/orders/${order.id}/confirm`:`/api/v1/admin/orders/${order.id}/activate`,{});setNotice('Đã xác nhận đơn. Chứng nhận được cấp theo đúng thời hạn của gói.');await load();}catch(e){setActionError(e.message);}finally{pending.current=false;setBusy(null);}}
+  async function download(order){setBusy(order.id);setActionError('');try{const blob=await api.download(order.pdf_url),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${order.certificate_code}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){setActionError(e.message);}finally{setBusy(null);}}
+  const query=search.trim().toLocaleLowerCase('vi'),filtered=orders.filter(o=>(status==='all'||orderState(o).key===status)&&`${o.order_code} ${o.business_name} ${o.plan_name}`.toLocaleLowerCase('vi').includes(query));
+  return <section className="space-y-5"><PageHeader title={title||(admin?'Đơn hàng cấp phép':'Gói nhạc và đơn hàng')} subtitle="Kiểm tra thanh toán, ngày bắt đầu và tải chứng nhận của từng gói." action={<Button as={Link} href={admin?'/admin/plans':'/pricing'} variant="secondary">{admin?'Quản lý gói':'Mua gói nhạc'}</Button>}/>
+    {notice&&<Notice>{notice}</Notice>}{actionError&&<LoadError message={actionError}/>}
+    {loading?<LoadingCards label="Đang tải đơn và chứng nhận…" count={2}/>:error?<LoadError message={error} retry={load}/>:!orders.length?<Card className="space-y-3 p-6"><h2 className="font-semibold">Chưa có đơn đăng ký gói</h2><p className="text-sm text-[var(--fg-muted)]">{admin?'Đơn do doanh nghiệp tạo sẽ xuất hiện ở đây để bạn đối chiếu và kích hoạt.':'Chọn gói và bài hát để bắt đầu. Sau khi được xác nhận, chứng nhận sẽ xuất hiện tại đây.'}</p>{!admin&&<Button as={Link} href="/pricing">Xem bảng giá và chọn gói</Button>}</Card>:<>
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2"><label className="text-sm font-medium">Tìm đơn hoặc cơ sở<input type="search" className="input mt-2" value={search} onChange={e=>{setSearch(e.target.value);setLimit(20);}} placeholder="Mã đơn, tên gói hoặc tên cơ sở"/></label><div className="text-sm font-medium"><label htmlFor="order-status">Trạng thái đơn</label><select id="order-status" className="select mt-2" value={status} onChange={e=>{setStatus(e.target.value);setLimit(20);}}>{FILTERS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></div></div>
+      <p className="text-sm text-[var(--fg-muted)]">{filtered.length} đơn phù hợp trong danh sách đã tải</p>
+      {!filtered.length?<Card className="space-y-3 p-5"><p>Không có đơn phù hợp với bộ lọc.</p><Button type="button" variant="secondary" onClick={()=>{setSearch('');setStatus('all');}}>Xóa bộ lọc</Button></Card>:filtered.slice(0,limit).map(order=><OrderCard key={order.id} order={order} admin={admin} mockEnabled={mockEnabled} busy={busy===order.id} onActivate={activate} onDownload={download}/>)}
+      {filtered.length>limit&&<Button type="button" variant="secondary" onClick={()=>setLimit(current=>current+20)}>Xem thêm đơn hàng</Button>}
+    </>}
+  </section>;
+}

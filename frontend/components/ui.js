@@ -102,12 +102,12 @@ export function Skeleton({ className = "" }) {
 }
 
 /* ── Section heading ────────────────────────────────────────── */
-export function PageHeader({ title, subtitle, action, breadcrumb }) {
+export function PageHeader({ title, subtitle, action, breadcrumb, as: Heading = "h1" }) {
   return (
     <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {breadcrumb ? <div className="mb-1.5">{breadcrumb}</div> : null}
-        <h1 className="text-2xl font-medium tracking-normal">{title}</h1>
+        <Heading className="text-2xl font-medium tracking-normal">{title}</Heading>
         {subtitle ? (
           <p className="mt-1 max-w-2xl text-sm text-[var(--fg-muted)]">{subtitle}</p>
         ) : null}

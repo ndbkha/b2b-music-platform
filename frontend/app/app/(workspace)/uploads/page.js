@@ -111,7 +111,7 @@ export default function UploadPage() {
               Chưa có hạng giá đang hoạt động. Vui lòng liên hệ quản trị viên trước khi tải nhạc lên.
             </p>
           ) : (
-            <form onSubmit={onSubmit} noValidate className="space-y-5">
+            <form onSubmit={onSubmit}><fieldset disabled={submitting} className="min-w-0 space-y-5">
               {/* Vùng kéo-thả */}
               <div
                 onDragOver={(e) => {
@@ -133,7 +133,7 @@ export default function UploadPage() {
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-500)_16%,transparent)] text-[var(--brand-400)]">
                   <IconWave size={22} aria-hidden="true" />
                 </span>
-                <p className="mt-4 font-semibold">
+                <p className="mt-4 break-words font-semibold">
                   {file ? file.name : "Kéo thả tệp audio vào đây"}
                 </p>
                 <p className="mt-1 text-sm text-[var(--fg-subtle)]">
@@ -163,7 +163,7 @@ export default function UploadPage() {
 
               <Field label="Tiêu đề" htmlFor="title" required>
                 <input
-                  id="title"
+                  id="title" maxLength={255}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   className="input"
@@ -199,7 +199,7 @@ export default function UploadPage() {
               <Button type="submit" pill size="lg" className="w-full" disabled={submitting}>
                 {submitting ? "Đang tải lên…" : "Tải lên"}
               </Button>
-            </form>
+            </fieldset></form>
           )}
         </Card>
 

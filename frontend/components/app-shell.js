@@ -53,10 +53,7 @@ const ADMIN_NAV = [
   { href: "/admin/orders", label: "Đơn hàng cấp phép", icon: IconCreditCard },
   { href: "/admin", label: "Tổng quan duyệt", icon: IconHome, exact: true },
   { href: "/admin/review", label: "Duyệt nội dung", icon: IconLibrary },
-  { href: "/admin/users", label: "Người dùng", icon: IconUsers },
   { href: "/admin/certificates", label: "Giấy chứng nhận", icon: IconShield },
-  { href: "/admin/reports", label: "Báo cáo", icon: IconChart },
-  { href: "/admin/settings", label: "Cài đặt hệ thống", icon: IconSettings },
 ];
 
 function NavItem({ item, active }) {
@@ -184,6 +181,7 @@ function Sidebar({ nav, user, onLogout, libraryItems }) {
 function Topbar({ nav, user, onOpenMobileNav }) {
   const pathname = usePathname();
   const { theme, toggle } = useTheme();
+  const role = normalizeRole(user?.role);
   const current = nav.find((n) => (n.exact ? pathname === n.href : pathname.startsWith(n.href)));
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -261,13 +259,13 @@ function Topbar({ nav, user, onOpenMobileNav }) {
               <p className="truncate text-sm font-semibold">{user?.full_name || user?.display_name}</p>
               <p className="truncate text-xs text-[var(--fg-subtle)]">{user?.email}</p>
             </div>
-            <Link href="/app/settings" role="menuitem" className="mt-1 flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--fg-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]">
+            <Link href={role === "admin" ? "/admin/plans" : "/app/settings"} role="menuitem" className="mt-1 flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--fg-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]">
               <IconSettings size={16} aria-hidden="true" />
-              Cài đặt tài khoản
+              {role === "admin" ? "Quản lý gói cấp phép" : "Cài đặt tài khoản"}
             </Link>
-            <Link href="/app/billing" role="menuitem" className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--fg-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]">
+            <Link href={role === "admin" ? "/admin/orders" : role === "artist" ? "/app/royalties" : "/app/billing"} role="menuitem" className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--fg-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]">
               <IconCreditCard size={16} aria-hidden="true" />
-              Gói & thanh toán
+              {role === "admin" ? "Đơn hàng cấp phép" : role === "artist" ? "Tiền bản quyền" : "Gói & thanh toán"}
             </Link>
           </div>
         ) : null}
