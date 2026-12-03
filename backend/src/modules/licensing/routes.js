@@ -38,9 +38,12 @@ router.post('/rights/documents',requireRoles('ARTIST'),(req,res,next)=>evidenceU
 }),handle(async(req,res)=>res.status(201).json({success:true,data:await rights.saveDocument(req.user.id,req.file)})));
 router.get('/tracks/:id/rights-document',requireRoles('ARTIST','ADMIN'),handle(async(req,res)=>{
  const id=Number(req.params.id);if(!Number.isInteger(id)||id<=0||id>2147483647)throw fail(400,'Mã bài không hợp lệ.');
- const file=await rights.documentFor(id,req.user);
+ const {source,size}=await rights.openDocument(id,req.user);
  res.set('Content-Security-Policy',"sandbox; default-src 'none'");res.set('X-Content-Type-Options','nosniff');
- res.download(file,`rights-${id}.pdf`);
+ res.set('Content-Type','application/pdf');res.set('Content-Length',String(size));
+ res.set('Content-Disposition',`attachment; filename="rights-${id}.pdf"`);
+ try{await require('node:stream/promises').pipeline(source,res);}
+ catch(error){if(!res.destroyed)res.destroy(error);}
 }));
 router.put('/tracks/:id/rights',requireRoles('ARTIST'),handle(async(req,res)=>{
  const id=Number(req.params.id);if(!Number.isInteger(id)||id<=0||id>2147483647)throw fail(400,'Mã bài không hợp lệ.');

@@ -5,9 +5,12 @@ const SubscriptionModel = require("../../models/subscription.model");
 const PackageOrders = require("../licensing/orders");
 const { inspectMp3, resolveAudioPath, removeAudio } = require("./audio-file");
 const { parseRange } = require("./range");
+const media = require("../../config/private-media");
 
 const uploadAudio = async (req, res) => {
     const file = req.file;
+    let uploadedLocation;
+    let trackCreated = false;
     const reject = async (message) => {
         if (file) await removeAudio(file.path);
         return res.status(400).json({ success: false, error: message });
@@ -37,6 +40,14 @@ const uploadAudio = async (req, res) => {
         if (!tier || !tier.is_active) return await reject("Hạng giá không hợp lệ");
 
         const rightsDeclaration = await require('../rights/service').validateSubmission(req.user.id,req.body);
+        if (media.usesR2()) {
+            const source = fs.createReadStream(file.path);
+            try {
+                uploadedLocation = await media.putPrivateFile("audio", file.filename, source, file.size);
+            } finally {
+                source.destroy();
+            }
+        }
         const track = await TrackModel.create({
             rightsDeclaration,
             artistId: req.user.id,
@@ -47,11 +58,18 @@ const uploadAudio = async (req, res) => {
             discountPercent: discount,
             previewStartSeconds: previewStart,
             previewDurationSeconds: previewDuration,
-            audioR2Key: `local/${file.filename}`,
-            filePath: file.filename,
+            audioR2Key: uploadedLocation ? media.keyFor(uploadedLocation, "audio") : `local/${file.filename}`,
+            filePath: uploadedLocation || file.filename,
         });
+        trackCreated = true;
+        if (uploadedLocation) {
+            try { await removeAudio(file.path); } catch (error) { console.error("Temporary audio cleanup failed:", error); }
+        }
         return res.status(201).json({ success: true, track: { id: track.id, title: track.title, status: track.status } });
     } catch (error) {
+        if (uploadedLocation && !trackCreated) {
+            try { await media.deletePrivateFile(uploadedLocation, "audio"); } catch (cleanupError) { console.error("R2 audio cleanup failed:", cleanupError); }
+        }
         if (file) {
             try { await removeAudio(file.path); } catch (cleanupError) { console.error("Audio cleanup failed:", cleanupError); }
         }
@@ -88,30 +106,36 @@ const streamAudio = async (req, res) => {
         }
 
         if(!canPreview)await require('../licensing/leases').assertStream(req.user.id,trackId,req.headers['x-playback-device']);
-        const filePath = resolveAudioPath(track.file_path);
-        if (!filePath) return res.status(404).json({ success: false, error: "Không tìm thấy file nhạc" });
-        let info;
-        try {
-            info = await fsPromises.lstat(filePath);
-        } catch (error) {
-            if (error.code === "ENOENT") return res.status(404).json({ success: false, error: "Không tìm thấy file nhạc" });
-            throw error;
+        const isRemote = Boolean(media.keyFor(track.file_path, "audio"));
+        const filePath = isRemote ? null : resolveAudioPath(track.file_path);
+        let size;
+        if (isRemote) {
+            size = await media.sizeOf(track.file_path, "audio");
+        } else if (filePath) {
+            try {
+                const info = await fsPromises.lstat(filePath);
+                if (info.isFile()) size = info.size;
+            } catch (error) {
+                if (error.code !== "ENOENT") throw error;
+            }
         }
-        if (!info.isFile()) return res.status(404).json({ success: false, error: "Không tìm thấy file nhạc" });
+        if (size === undefined || size === null) return res.status(404).json({ success: false, error: "Không tìm thấy file nhạc" });
 
-        const range = parseRange(req.headers.range, info.size);
+        const range = parseRange(req.headers.range, size);
         res.set("Accept-Ranges", "bytes");
         if (range?.invalid) {
-            return res.status(416).set("Content-Range", `bytes */${info.size}`).end();
+            return res.status(416).set("Content-Range", `bytes */${size}`).end();
         }
         if (range) {
-            res.status(206).set("Content-Range", `bytes ${range.start}-${range.end}/${info.size}`);
+            res.status(206).set("Content-Range", `bytes ${range.start}-${range.end}/${size}`);
         }
         res.set("Content-Type", "audio/mpeg");
         res.set("Cache-Control", "private, no-store");
         res.set("X-Content-Type-Options", "nosniff");
-        res.set("Content-Length", range ? range.end - range.start + 1 : info.size);
-        const source = fs.createReadStream(filePath, range || undefined);
+        const source = isRemote
+            ? await media.readPrivateFile(track.file_path, "audio", range)
+            : fs.createReadStream(filePath, range || undefined);
+        res.set("Content-Length", range ? range.end - range.start + 1 : size);
         res.on("close", () => source.destroy());
         source.on("error", (error) => {
             if (res.destroyed) return;
@@ -123,7 +147,11 @@ const streamAudio = async (req, res) => {
         source.pipe(res);
     } catch (error) {
         console.error("Audio stream failed:", error);
-        if (!res.headersSent) return res.status(error.status || 500).json({ success: false, error: error.status ? error.message : "Không thể phát bài nhạc" });
+        if (!res.headersSent) {
+            res.removeHeader("Content-Length");
+            res.removeHeader("Content-Range");
+            return res.status(error.status || 500).json({ success: false, error: error.status ? error.message : "Không thể phát bài nhạc" });
+        }
         res.destroy(error);
     }
 };

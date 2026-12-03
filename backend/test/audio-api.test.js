@@ -93,6 +93,67 @@ const upload = (id, { bytes = mp3, name = "music.mp3", type = "audio/mpeg", titl
 
 const storedFiles = () => fs.readdirSync(audioUploadDir);
 
+test("R2 uploads survive local cleanup, stream ranges with authorization, and roll back failed track creation", async () => {
+    const { Readable } = require("node:stream");
+    const { r2Client, R2_BUCKET_NAME } = require("../src/config/storage");
+    const originalSend = r2Client.send;
+    const originalMode = process.env.MEDIA_STORAGE;
+    const objects = new Map();
+    let reads = 0;
+    process.env.MEDIA_STORAGE = "r2";
+    r2Client.send = async command => {
+        const { Key, Body, Range } = command.input;
+        switch (command.constructor.name) {
+            case "PutObjectCommand": {
+                const chunks = [];
+                for await (const chunk of Body) chunks.push(chunk);
+                objects.set(Key, Buffer.concat(chunks));
+                return {};
+            }
+            case "DeleteObjectCommand": objects.delete(Key); return {};
+            case "HeadObjectCommand": return { ContentLength: objects.get(Key).length };
+            case "GetObjectCommand": {
+                reads++;
+                const bytes = objects.get(Key);
+                const match = Range && /^bytes=(\d+)-(\d+)$/.exec(Range);
+                return { Body: Readable.from([match ? bytes.subarray(Number(match[1]), Number(match[2]) + 1) : bytes]) };
+            }
+            default: throw new Error("Unexpected storage operation");
+        }
+    };
+    try {
+        assert.equal((await upload(1)).status, 201);
+        assert.match(createArgs.filePath, new RegExp(`^r2://${R2_BUCKET_NAME}/audio/`));
+        assert.equal(storedFiles().length, 0);
+        assert.equal(objects.size, 1);
+        streamedTrack = { id: 42, artist_id: 1, status: "APPROVED", file_path: createArgs.filePath };
+        subscription = null;
+        assert.equal((await stream(2)).status, 403);
+        assert.equal(reads, 0);
+        let response = await stream(1, "bytes=2-5");
+        assert.equal(response.status, 206);
+        assert.equal(response.headers.get("content-range"), `bytes 2-5/${mp3.length}`);
+        assert.deepEqual(Buffer.from(await response.arrayBuffer()), mp3.subarray(2, 6));
+        response = await stream(1, "bytes=999-");
+        assert.equal(response.status, 416);
+        assert.equal(reads, 1);
+        failCreate = true;
+        assert.equal((await upload(1)).status, 500);
+        assert.equal(objects.size, 1);
+        assert.equal(storedFiles().length, 0);
+        failCreate = false;
+        r2Client.send = async () => { throw new Error("R2 unavailable"); };
+        assert.equal((await upload(1)).status, 500);
+        assert.equal(storedFiles().length, 0);
+    } finally {
+        r2Client.send = originalSend;
+        failCreate = false;
+        if (originalMode === undefined) delete process.env.MEDIA_STORAGE;
+        else process.env.MEDIA_STORAGE = originalMode;
+        for (const file of storedFiles()) fs.rmSync(path.join(audioUploadDir, file));
+    }
+});
+
 test("authentication and ARTIST role are required before upload parsing", async () => {
     assert.equal((await upload(null)).status, 401);
     assert.equal((await upload(2, { includeFile: false })).status, 403);

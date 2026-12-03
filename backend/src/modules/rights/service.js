@@ -5,10 +5,20 @@ const db=require('../../config/db');
 const {uploadDirectory}=require('../../config/upload');
 const {fail}=require('../licensing/policy');
 const {validateDeclaration,validateSplits}=require('./policy');
+const media=require('../../config/private-media');
 const documentDir=path.join(uploadDirectory,'rights');
 async function saveDocument(userId,file){
- if(!file||file.mimetype!=='application/pdf'||!/\.pdf$/i.test(file.originalname)||file.buffer.subarray(0,5).toString()!=='%PDF-')throw fail(400,'Hồ sơ phải là PDF hợp lệ, tối đa 10 MB.');
+ if(!file||!Buffer.isBuffer(file.buffer)||file.buffer.length>10*1024*1024||file.mimetype!=='application/pdf'||!/\.pdf$/i.test(file.originalname)||file.buffer.subarray(0,5).toString()!=='%PDF-')throw fail(400,'Hồ sơ phải là PDF hợp lệ, tối đa 10 MB.');
  const id=crypto.randomUUID(),fileName=`${id}.pdf`;
+ if(media.usesR2()){
+  const location=await media.putPrivateFile('rights',fileName,file.buffer,file.buffer.length);
+  try{await db.query('INSERT INTO rights_documents(id,owner_id,file_name) VALUES($1,$2,$3)',[id,userId,location]);}
+  catch(error){
+   try{await media.deletePrivateFile(location,'rights');}catch(cleanupError){console.error('R2 evidence cleanup failed:',cleanupError);}
+   throw error;
+  }
+  return {id};
+ }
  await fs.mkdir(documentDir,{recursive:true});const target=path.join(documentDir,fileName);
  await fs.writeFile(target,file.buffer,{flag:'wx',mode:0o600});
  try{await db.query('INSERT INTO rights_documents(id,owner_id,file_name) VALUES($1,$2,$3)',[id,userId,fileName]);}
@@ -40,14 +50,34 @@ async function resubmit(trackId,userId,body){
 }
 async function documentFor(trackId,user){
  const result=await db.query(`SELECT d.file_name FROM tracks t JOIN rights_documents d ON d.id=t.auth_doc_id WHERE t.id=$1 AND ($2::boolean OR t.artist_id=$3)`,[trackId,user.role==='ADMIN',user.id]);
- const name=result.rows[0]?.file_name;if(!name||!/^[-a-f0-9]{36}\.pdf$/.test(name))throw fail(404,'Không tìm thấy hồ sơ.');
+ const name=result.rows[0]?.file_name;
+ if(media.keyFor(name,'rights'))return name;
+ if(!name||!/^[-a-f0-9]{36}\.pdf$/.test(name))throw fail(404,'Không tìm thấy hồ sơ.');
  return path.join(documentDir,name);
+}
+async function openDocument(trackId,user){
+ const location=await documentFor(trackId,user);
+ if(media.keyFor(location,'rights')){
+  const size=await media.sizeOf(location,'rights');
+  if(size===null)throw fail(404,'Không tìm thấy hồ sơ.');
+  return {size,source:await media.readPrivateFile(location,'rights')};
+ }
+ try{
+  const info=await fs.lstat(location);
+  if(!info.isFile())throw fail(404,'Không tìm thấy hồ sơ.');
+  return {size:info.size,source:require('node:fs').createReadStream(location)};
+ }catch(error){if(error.code==='ENOENT')throw fail(404,'Không tìm thấy hồ sơ.');throw error;}
 }
 async function approve(client,track,userId,confirmed){
  if(confirmed!==true)throw fail(400,'Admin cần xác nhận đã đọc và kiểm tra hồ sơ ủy quyền của cả hai lớp quyền.');
  if(!track.rights_attested_at||!track.auth_doc_id||!['full_cleared','in_house'].includes(track.rights_clearance_type))throw fail(409,'Bản nhạc chưa đủ hồ sơ hai lớp quyền; nghệ sĩ cần bổ sung.');
  const splits=validateSplits(track.rights_splits);
- try{await documentFor(track.id,{id:userId,role:'ADMIN'}).then(file=>fs.access(file));}catch{throw fail(409,'Hồ sơ PDF không còn sẵn có; nghệ sĩ cần nộp lại trước khi duyệt.');}
+ try{
+  const location=await documentFor(track.id,{id:userId,role:'ADMIN'});
+  if(media.keyFor(location,'rights')){
+   if(await media.sizeOf(location,'rights')===null)throw fail(404,'Không tìm thấy hồ sơ.');
+  }else await fs.access(location);
+ }catch{throw fail(409,'Hồ sơ PDF không còn sẵn có; nghệ sĩ cần nộp lại trước khi duyệt.');}
  await client.query('DELETE FROM royalty_splits WHERE song_id=$1',[track.id]);
  for(const s of splits)await client.query('INSERT INTO royalty_splits(song_id,user_id,right_type,share_bps) VALUES($1,$2,$3,$4)',[track.id,s.user_id,s.right_type,s.share_bps]);
  await client.query('UPDATE tracks SET rights_reviewed_at=NOW(),rights_reviewed_by=$2 WHERE id=$1',[track.id,userId]);
@@ -59,4 +89,4 @@ async function catalog(){
    FROM royalty_splits s JOIN users u ON u.id=s.user_id WHERE s.song_id=t.id AND s.right_type IN('copyright','related_rights')),'[]') AS rights_owners
   FROM tracks t WHERE t.status='APPROVED' AND t.rights_reviewed_at IS NOT NULL ORDER BY t.title,t.id`)).rows;
 }
-module.exports={saveDocument,validateSubmission,attach,resubmit,documentFor,approve,catalog};
+module.exports={saveDocument,validateSubmission,attach,resubmit,documentFor,openDocument,approve,catalog};

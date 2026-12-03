@@ -27,6 +27,8 @@ services:
         sync: false
       - key: ENABLE_MOCK_PAYMENTS
         value: "false"
+      - key: MEDIA_STORAGE
+        value: r2
       - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_BUCKET_NAME

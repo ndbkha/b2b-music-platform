@@ -7,6 +7,7 @@ const swaggerUi = require("swagger-ui-express");
 const YAML = require("yamljs");
 
 const db = require("./config/db");
+require("./config/private-media").assertStorageConfigured();
 const { ensureCertificateSchema, ensureLicensingSchema, ensureRightsSchema } = require('./config/migrate');
 
 const authRoutes = require("./modules/auth/auth.routes");
