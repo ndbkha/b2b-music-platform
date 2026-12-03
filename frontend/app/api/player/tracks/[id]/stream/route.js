@@ -5,7 +5,8 @@ import {
 } from "../../../../../../lib/player-server";
 export const dynamic = "force-dynamic";
 export async function GET(request, { params }) {
-  if (!/^\d+$/.test(params.id))
+  const { id } = await params;
+  if (!/^\d+$/.test(id))
     return errorResponse("Mã bài hát không hợp lệ.", 400);
   try {
     const headers = headersFor(request);
@@ -13,7 +14,7 @@ export async function GET(request, { params }) {
       headers.set("Range", request.headers.get("range"));
     const template = process.env.PLAYER_STREAM_PATH || "/api/tracks/:id/stream";
     const upstream = await fetch(
-      `${backendUrl}${template.replace(":id", params.id)}`,
+      `${backendUrl}${template.replace(":id", id)}`,
       { headers, cache: "no-store", redirect: "error", signal: request.signal },
     );
     if (!upstream.ok && upstream.status !== 416)
