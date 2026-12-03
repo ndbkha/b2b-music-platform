@@ -33,35 +33,68 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = "GET", body, auth = true, raw = false } = {}) {
+async function request(path, { method = "GET", body, auth = true, raw = false, timeoutMs = 30000 } = {}) {
   const headers = {};
   if (!raw && body !== undefined) headers["Content-Type"] = "application/json";
 
   const token = auth ? getToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`${API_URL}${path}`, {
-    method,
-    headers,
-    body:
-      raw && body instanceof FormData
-        ? body
-        : body !== undefined
-          ? JSON.stringify(body)
-          : undefined,
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      signal: controller.signal,
+      body:
+        raw && body instanceof FormData
+          ? body
+          : body !== undefined
+            ? JSON.stringify(body)
+            : undefined,
+    });
 
-  const isJson = (res.headers.get("content-type") || "").includes("application/json");
-  const payload = isJson ? await res.json().catch(() => null) : null;
+    const isJson = (res.headers.get("content-type") || "").includes("application/json");
+    const payload = isJson ? await res.json().catch((error) => {
+      if (controller.signal.aborted) throw error;
+      return null;
+    }) : null;
 
-  if (!res.ok) {
-    throw new ApiError(
-      payload?.error || `Request failed (${res.status})`,
-      res.status,
-      payload,
-    );
+    if (!res.ok) {
+      throw new ApiError(
+        payload?.error || `Request failed (${res.status})`,
+        res.status,
+        payload,
+      );
+    }
+    return payload;
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new ApiError("Máy chủ phản hồi quá lâu. Vui lòng thử lại.", 408, null);
+    }
+    if (error instanceof TypeError) {
+      throw new ApiError("Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối và thử lại.", 0, null);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
   }
-  return payload;
+}
+
+/* Tải tệp nhị phân (vd. PDF) kèm Bearer token; lỗi JSON vẫn ném ApiError như request(). */
+async function download(path) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${API_URL}${path}`, { headers });
+  if (!res.ok) {
+    const isJson = (res.headers.get("content-type") || "").includes("application/json");
+    const payload = isJson ? await res.json().catch(() => null) : null;
+    throw new ApiError(payload?.error || `Request failed (${res.status})`, res.status, payload);
+  }
+  return res.blob();
 }
 
 export const api = {
@@ -71,7 +104,8 @@ export const api = {
   patch: (path, body, opts) => request(path, { ...opts, method: "PATCH", body }),
   delete: (path, opts) => request(path, { ...opts, method: "DELETE" }),
   upload: (path, formData) =>
-    request(path, { method: "POST", body: formData, raw: true }),
+    request(path, { method: "POST", body: formData, raw: true, timeoutMs: 120000 }),
+  download,
 };
 
 export { API_URL };

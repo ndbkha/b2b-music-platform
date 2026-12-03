@@ -2,17 +2,18 @@ import "./globals.css";
 
 export const metadata = {
   title: {
-    default: "B2B Music Platform — Nền tảng quản lý nhạc cho doanh nghiệp",
-    template: "%s · B2B Music Platform",
+    default: "B2B Music — Nhạc cho doanh nghiệp",
+    template: "%s · B2B Music",
   },
-  description:
-    "Nền tảng quản lý thư viện nhạc cho doanh nghiệp: duyệt nội dung, playlist nội bộ, báo cáo sử dụng và quản lý gói dịch vụ.",
+  description: "Chọn gói nhạc, quản lý giấy phép và phát nhạc tại cơ sở kinh doanh.",
 };
 
 export const viewport = {
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0b0d14" },
-    { media: "(prefers-color-scheme: light)", color: "#f7f8fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#161513" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f4ee" },
   ],
 };
 

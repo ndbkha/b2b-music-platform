@@ -16,6 +16,13 @@ export const ROLES = {
   },
 };
 
+export function normalizeRole(role) {
+  const normalized = String(role || "").trim().toLowerCase();
+  if (normalized === "artist") return "artist";
+  if (normalized === "admin") return "admin";
+  return "client";
+}
+
 export function getRoleConfig(role) {
-  return ROLES[role] || ROLES.client;
+  return ROLES[normalizeRole(role)];
 }

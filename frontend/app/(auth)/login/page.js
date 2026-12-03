@@ -8,12 +8,13 @@ import AuthLayout from "@/components/auth-layout";
 import { Button, Field } from "@/components/ui";
 import { IconAlert, IconArrowRight, IconCheck } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
-import { getRoleConfig } from "@/lib/roles";
+import {checkoutReturnPath} from "@/lib/licensing-ui.mjs";
+import { getRoleConfig, normalizeRole } from "@/lib/roles";
 
 const HIGHLIGHTS = [
-  "Thư viện nhạc riêng cho tổ chức, không chia sẻ chéo khách hàng",
-  "Quy trình duyệt nội dung tích hợp sẵn",
-  "Báo cáo sử dụng theo tuần và theo thành viên",
+  "Nhạc đã có hồ sơ quyền được kiểm tra",
+  "Giấy phép gắn với cơ sở và thời hạn sử dụng",
+  "Chứng nhận PDF và mã QR để đối chiếu",
 ];
 
 function LoginForm() {
@@ -46,9 +47,10 @@ function LoginForm() {
     setSubmitting(true);
     try {
       const user = await login(email.trim(), password);
-      router.push(getRoleConfig(user.role).home || next);
+      router.push((normalizeRole(user.role)==="client"&&checkoutReturnPath(next))||getRoleConfig(user.role).home);
     } catch (err) {
       setError(err.message || "Không thể đăng nhập. Vui lòng thử lại.");
+    } finally {
       setSubmitting(false);
     }
   }
@@ -81,7 +83,7 @@ function LoginForm() {
               setFieldErrors((current) => ({ ...current, email: undefined }));
               setError(null);
             }}
-            className="input"
+            className="input input-pill"
             placeholder="ten@congty.vn"
             aria-invalid={fieldErrors.email ? "true" : undefined}
             aria-describedby={fieldErrors.email ? "email-error" : undefined}
@@ -102,7 +104,7 @@ function LoginForm() {
                 setFieldErrors((current) => ({ ...current, password: undefined }));
                 setError(null);
               }}
-              className="input pr-16"
+              className="input input-pill pr-16"
               placeholder="••••••••"
               aria-invalid={fieldErrors.password ? "true" : undefined}
               aria-describedby={fieldErrors.password ? "password-error" : undefined}
@@ -136,7 +138,7 @@ function LoginForm() {
           </Link>
         </div>
 
-        <Button type="submit" size="lg" className="w-full" disabled={submitting} aria-live="polite">
+        <Button type="submit" pill size="lg" className="w-full" disabled={submitting} aria-live="polite">
           {submitting ? "Đang xác thực…" : "Đăng nhập"}
           {!submitting ? <IconArrowRight size={18} aria-hidden="true" /> : null}
         </Button>
@@ -149,11 +151,13 @@ export default function LoginPage() {
   return (
     <AuthLayout
       title="Đăng nhập"
-      subtitle="Dùng email công việc của tổ chức bạn đã đăng ký."
+      subtitle="Quản lý bản nhạc, giấy phép và cơ sở của bạn."
       aside={
         <>
           <h2 className="text-3xl leading-tight tracking-tight">
-            Một nơi duy nhất cho toàn bộ nhạc tổ chức dùng.
+            Âm nhạc của bạn,
+            <br />
+            ở đúng nơi bạn cần.
           </h2>
           <ul className="mt-8 space-y-3.5">
             {HIGHLIGHTS.map((h) => (
@@ -171,7 +175,7 @@ export default function LoginPage() {
         <>
           Chưa có tài khoản?{" "}
           <Link href="/register" className="font-semibold text-[var(--brand-400)] hover:underline">
-            Đăng ký tổ chức
+            Tạo tài khoản
           </Link>
         </>
       }

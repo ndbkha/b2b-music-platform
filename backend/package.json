@@ -1,22 +1,33 @@
 {
-  "name": "b2b-music-platform-backend",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Express API for the B2B Music Platform",
-  "main": "src/server.js",
-  "scripts": {
-    "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
-  },
-  "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.21.2",
-    "jsonwebtoken": "^9.0.2",
-    "multer": "^1.4.5-lts.1",
-    "pg": "^8.13.1"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.7"
-  }
+    "name": "b2b-music-platform-backend",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Express API for the B2B Music Platform",
+    "main": "src/server.js",
+    "scripts": {
+        "dev": "nodemon src/server.js",
+        "start": "node src/server.js",
+        "seed": "node src/config/run-seed.js",
+        "migrate": "node src/config/migrate.js",
+        "test": "node --test test/*.test.js"
+    },
+    "dependencies": {
+        "@aws-sdk/client-s3": "^3.682.0",
+        "@aws-sdk/s3-request-presigner": "^3.682.0",
+        "bcryptjs": "^2.4.3",
+        "cloudinary": "^2.5.1",
+        "cookie-parser": "^1.4.7",
+        "cors": "^2.8.5",
+        "express": "^4.21.2",
+        "jsonwebtoken": "^9.0.2",
+        "multer": "^1.4.5-lts.1",
+        "pdfkit": "^0.15.2",
+        "pg": "^8.13.1",
+        "qrcode": "^1.5.4",
+        "swagger-ui-express": "^5.0.1",
+        "yamljs": "^0.3.0"
+    },
+    "devDependencies": {
+        "nodemon": "^3.1.7"
+    }
 }
-

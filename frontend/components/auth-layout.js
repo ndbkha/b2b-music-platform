@@ -7,7 +7,7 @@ export default function AuthLayout({ title, subtitle, aside, children, footer })
   return (
     <div className="min-h-[100svh] overflow-x-hidden bg-[var(--bg)] text-[var(--fg)]">
       <div className="mx-auto grid min-h-[100svh] w-full min-w-0 max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(380px,480px)]">
-        <aside className="hidden min-w-0 border-r border-[var(--border)] bg-[var(--bg-elevated)] p-10 lg:flex lg:flex-col xl:p-14">
+        <aside className="hidden min-w-0 bg-[var(--surface)] p-10 lg:flex lg:flex-col xl:p-14">
           <Link href="/" className="flex items-center gap-2.5" aria-label="Về trang chủ">
             <IconLogo size={32} />
             <span className="text-base font-bold tracking-tight">B2B Music</span>

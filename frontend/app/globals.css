@@ -4,25 +4,25 @@
 
 @layer base {
   :root {
-    /* ── Brand ─────────────────────────────────────────────── */
-    --brand-500: #7c5cff; /* fill: nền nút / logo */
-    --brand-600: #6340e6; /* hover */
-    --brand-400: #9b85ff; /* brand dạng chữ trên nền tối */
-    --brand-100: #ece9ff; /* light mode wash */
+    /* ── Brand (vàng hổ phách ấm — thế giới quán cà phê VN) ── */
+    --brand-500: #d0994e;
+    --brand-600: #b57e3a;
+    --brand-400: #e2b877;
+    --brand-100: #f3e8d3;
 
-    --accent-500: #3ddc84; /* nhấn chính / trạng thái tốt */
-    --accent-600: #2bb96d;
+    --accent-500: var(--brand-500);
+    --accent-600: var(--brand-600);
 
-    /* ── Trạng thái ───────────────────────────────────────── */
-    --success: #3ddc84;
-    --warning: #f5a524;
-    --danger: #f04438;
-    --info: #38bdf8;
+    /* ── Trạng thái (tone-down để nằm trong ramp ấm) ────── */
+    --success: #4cc38a;
+    --warning: #d9a441;
+    --danger: #e5484d;
+    --info: #6fb3c4;
 
     /* ── Typography ───────────────────────────────────────── */
-    --font-sans: var(--font-sans-loaded), "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+    --font-sans: var(--font-sans-loaded, "Plus Jakarta Sans"), ui-sans-serif, system-ui, -apple-system,
       "Segoe UI", sans-serif;
-    --font-mono: var(--font-mono-loaded), "Fira Code", ui-monospace, "SF Mono", Menlo, monospace;
+    --font-mono: var(--font-mono-loaded, "Fira Code"), ui-monospace, "SF Mono", Menlo, monospace;
 
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
@@ -38,11 +38,12 @@
     --radius-md: 10px;
     --radius-lg: 14px;
     --radius-xl: 20px;
+    --radius-panel: 1.5rem;
     --radius-pill: 999px;
 
-    --sidebar-w: 240px;
+    --sidebar-w: 280px;
     --topbar-h: 60px;
-    --player-h: 76px;
+    --player-h: 90px;
 
     /* ── Motion ───────────────────────────────────────────── */
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -50,73 +51,77 @@
     --dur-base: 200ms;
     --dur-slow: 320ms;
 
-    /* ── Dark theme (mặc định) ────────────────────────────── */
-    --bg: #0b0d14;
-    --bg-elevated: #12151f;
-    --surface: #181c28;
-    --surface-hover: #1f2432;
-    --surface-sunken: #0f121b;
-    --border: #262b3a;
-    --border-strong: #39405422;
+    /* ── Dark theme (mặc định — thế giới quán cà phê VN: warm charcoal + amber) ── */
+    --bg: #161513;
+    --bg-elevated: #12110f;
+    --surface: #1c1a18;
+    --surface-hover: #262421;
+    --surface-sunken: #12110f;
+    --card: #23201d;
+    --card-hover: #2b2825;
+    --border: #2a2824;
+    --border-strong: #45423c;
     --border-focus: var(--brand-400);
 
-    --fg: #f2f4f8;
-    --fg-muted: #a8b0c0;
-    --fg-subtle: #808a9c;
-    --fg-inverse: #0b0d14;
+    --fg: #efe9de;
+    --fg-muted: #aaa398;
+    --fg-subtle: #979084;
+    --fg-inverse: #141210;
 
-    --ring: #9b85ff;
+    --ring: #d0994e;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-md: 0 8px 24px -8px rgb(0 0 0 / 0.6);
-    --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.7);
-    --chart-1: #9b85ff;
-    --chart-2: #3ddc84;
-    --chart-3: #38bdf8;
-    --chart-4: #f5a524;
-    --chart-5: #f04438;
-    --waveform: #2a3040;
-    --waveform-played: var(--brand-400);
+    --shadow-md: 0 8px 24px -8px rgb(0 0 0 / 0.55);
+    --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.65);
+    --chart-1: var(--brand-500);
+    --chart-2: #8a847a;
+    --chart-3: #5e5a52;
+    --chart-4: #3f3c37;
+    --chart-5: #e5484d;
+    --waveform: #3a3733;
+    --waveform-played: var(--brand-500);
   }
 
   :root[data-theme="light"] {
-    --brand-500: #6340e6;
-    --brand-600: #5330cc;
-    --brand-400: #6340e6;
-    --brand-100: #ece9ff;
+    --brand-500: #a06b24;
+    --brand-600: #8a5a1c;
+    --brand-400: #965f25;
+    --brand-100: #f3e8d3;
 
-    --accent-500: #16a34a;
-    --accent-600: #15803d;
+    --accent-500: var(--brand-500);
+    --accent-600: var(--brand-600);
 
     --success: #15803d;
     --warning: #b45309;
     --danger: #b42318;
     --info: #0369a1;
 
-    --bg: #f7f8fa;
-    --bg-elevated: #ffffff;
-    --surface: #ffffff;
-    --surface-hover: #f1f3f7;
-    --surface-sunken: #eef0f4;
-    --border: #e2e6ed;
-    --border-strong: #cbd2de;
+    --bg: #f7f4ee;
+    --bg-elevated: #fdfbf7;
+    --surface: #fdfbf7;
+    --surface-hover: #efe9df;
+    --surface-sunken: #f0ebe1;
+    --card: #ffffff;
+    --card-hover: #f5f2ec;
+    --border: #e5ded2;
+    --border-strong: #cdc4b4;
     --border-focus: var(--brand-500);
 
-    --fg: #0f1319;
-    --fg-muted: #4a5364;
-    --fg-subtle: #626c7e;
+    --fg: #1f1b16;
+    --fg-muted: #5e554a;
+    --fg-subtle: #6e6559;
     --fg-inverse: #ffffff;
 
-    --ring: #6340e6;
-    --shadow-sm: 0 1px 2px rgb(15 19 25 / 0.06);
-    --shadow-md: 0 8px 24px -10px rgb(15 19 25 / 0.18);
-    --shadow-lg: 0 24px 48px -16px rgb(15 19 25 / 0.22);
-    --chart-1: #6340e6;
-    --chart-2: #16a34a;
-    --chart-3: #0284c7;
-    --chart-4: #b45309;
+    --ring: #a06b24;
+    --shadow-sm: 0 1px 2px rgb(31 27 22 / 0.06);
+    --shadow-md: 0 8px 24px -10px rgb(31 27 22 / 0.16);
+    --shadow-lg: 0 24px 48px -16px rgb(31 27 22 / 0.2);
+    --chart-1: var(--brand-500);
+    --chart-2: #7b7266;
+    --chart-3: #a89f92;
+    --chart-4: #cdc4b4;
     --chart-5: #b42318;
-    --waveform: #dfe3ea;
-    --waveform-played: #6340e6;
+    --waveform: #d8d0c2;
+    --waveform-played: var(--brand-500);
   }
 
   * {
@@ -124,6 +129,7 @@
   }
 
   html {
+    -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -143,8 +149,8 @@
   h4 {
     margin: 0;
     line-height: 1.2;
-    letter-spacing: -0.02em;
-    font-weight: 700;
+    letter-spacing: 0;
+    font-weight: 500;
   }
 
   p {
@@ -164,6 +170,10 @@
     color: inherit;
   }
 
+  button, a, [role="button"] { touch-action: manipulation; }
+  button, [role="button"] { user-select: none; -webkit-user-select: none; }
+  fieldset { min-inline-size: 0; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-500); flex-shrink: 0; }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -207,7 +217,7 @@
 
   .btn-primary {
     background: var(--brand-500);
-    color: #fff;
+    color: var(--fg-inverse);
   }
   .btn-primary:hover:not(:disabled) {
     background: var(--brand-600);
@@ -261,9 +271,13 @@
   .btn-icon {
     @apply h-9 w-9 shrink-0 rounded-[var(--radius-md)] p-0;
   }
+  .btn-pill {
+    @apply rounded-[var(--radius-md)];
+  }
 
   /* ── Form ───────────────────────────────────────────────── */
   .field {
+    min-width: 0;
     @apply flex flex-col gap-1.5;
   }
   .field-label {
@@ -277,6 +291,7 @@
   }
 
   .input {
+    min-width: 0;
     @apply h-10 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]
       px-3 text-sm text-[var(--fg)] transition-colors duration-[var(--dur-fast)]
       placeholder:text-[var(--fg-subtle)];
@@ -293,6 +308,10 @@
     border-color: var(--danger);
   }
 
+  .input-pill {
+    @apply rounded-[var(--radius-md)];
+  }
+
   .select {
     @apply input cursor-pointer pr-8 appearance-none bg-no-repeat;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23808a9c' stroke-width='1.5'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
@@ -307,6 +326,15 @@
   /* ── Surfaces ───────────────────────────────────────────── */
   .card {
     @apply rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)];
+  }
+  .card-panel {
+    @apply rounded-[var(--radius-panel)] border-0 bg-[var(--surface)];
+  }
+  .card-album {
+    @apply rounded-[var(--radius-md)] border-0 bg-[var(--card)] p-4 transition-colors duration-[var(--dur-fast)];
+  }
+  .card-album:hover {
+    background: var(--card-hover);
   }
   .card-pad {
     @apply p-5;
@@ -344,11 +372,20 @@
   /* ── Layout ─────────────────────────────────────────────── */
   .shell {
     @apply grid min-h-screen;
-    grid-template-columns: var(--sidebar-w) 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--topbar-h) 1fr;
     grid-template-areas:
-      "sidebar topbar"
-      "sidebar main";
+      "topbar"
+      "main";
+  }
+
+  @screen lg {
+    .shell {
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      grid-template-areas:
+        "sidebar topbar"
+        "sidebar main";
+    }
   }
 
   .scroll-y {
@@ -357,15 +394,8 @@
 
   /* ── Utility ────────────────────────────────────────────── */
   .kpi-value {
-    @apply font-mono text-3xl font-semibold tracking-tight;
+    @apply font-mono text-3xl font-medium tracking-normal;
     font-variant-numeric: tabular-nums;
-  }
-
-  .text-gradient {
-    background: linear-gradient(120deg, var(--fg), var(--brand-400));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
   }
 
   .skeleton {
@@ -392,4 +422,15 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Forms remain readable without triggering focus zoom on touch devices. */
+@media (hover: none) and (pointer: coarse) {
+  .input, .select, .textarea { font-size: 16px; }
+  .btn-sm, .btn-icon { min-height: 44px; }
+  .btn-icon { min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+  .btn:active:not(:disabled) { transform: none; }
 }

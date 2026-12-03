@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { IconPlay, IconTrash, IconWave } from "./icons";
+import { IconPause, IconPlay, IconTrash, IconWave } from "./icons";
 import { TrackStatusBadge, EmptyState } from "./ui";
+import { Cover } from "@/components/cover";
 import { formatTime, usePlayer } from "@/lib/player";
 
 function formatSize(bytes) {
@@ -31,10 +32,21 @@ export default function TrackTable({
   emptyAction,
   caption,
 }) {
-  const { playTrack, isPlaying, track: current } = usePlayer();
+  const { playTrack, toggle, isPlaying, track: current } = usePlayer();
   const [selected, setSelected] = useState([]);
 
   const isCurrent = (t) => current?.id === t.id;
+  function handlePlayback(track, list) {
+    if (isCurrent(track)) {
+      if (isPlaying) {
+        void toggle();
+        return;
+      }
+      void toggle();
+      return;
+    }
+    void playTrack(track, list);
+  }
   const allSelected = tracks.length > 0 && selected.length === tracks.length;
 
   function toggleAll() {
@@ -68,7 +80,7 @@ export default function TrackTable({
         <table className="w-full text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead>
-            <tr className="border-b border-[var(--border)] text-left text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+            <tr className="border-b border-[var(--border)] text-left text-xs font-medium text-[var(--fg-subtle)]">
               <th scope="col" className="w-10 px-4 py-3">
                 <input
                   type="checkbox"
@@ -109,24 +121,33 @@ export default function TrackTable({
                 <td className="px-2 py-2.5">
                   <button
                     type="button"
-                    onClick={() => playTrack(t, tracks)}
+                    onClick={() => handlePlayback(t, tracks)}
                     aria-label={`Phát ${t.title}`}
                     className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
                       isCurrent(t) && isPlaying
-                        ? "bg-[var(--brand-500)] text-white"
+                        ? "bg-[var(--brand-500)] text-[var(--fg-inverse)]"
                         : "text-[var(--fg-subtle)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]"
                     }`}
                   >
-                    <IconPlay size={13} aria-hidden="true" />
+                    {isCurrent(t) && isPlaying ? (
+                      <IconPause size={13} aria-hidden="true" />
+                    ) : (
+                      <IconPlay size={13} aria-hidden="true" />
+                    )}
                   </button>
                 </td>
                 <td className="max-w-[240px] px-2 py-2.5">
-                  <p className={`truncate font-semibold ${isCurrent(t) ? "text-[var(--brand-400)]" : ""}`}>
-                    {t.title}
-                  </p>
-                  {t.uploaded_by_name ? (
-                    <p className="truncate text-xs text-[var(--fg-subtle)]">bởi {t.uploaded_by_name}</p>
-                  ) : null}
+                  <div className="flex items-center gap-3">
+                    <Cover src={t.thumbnailUrl || t.thumbnail_url} title={t.title} size={40} rounded="sm" />
+                    <div className="min-w-0">
+                      <p className={`truncate font-semibold ${isCurrent(t) ? "text-[var(--brand-400)]" : ""}`}>
+                        {t.title}
+                      </p>
+                      {t.uploaded_by_name ? (
+                        <p className="truncate text-xs text-[var(--fg-subtle)]">bởi {t.uploaded_by_name}</p>
+                      ) : null}
+                    </div>
+                  </div>
                 </td>
                 <td className="max-w-[180px] truncate px-2 py-2.5 text-[var(--fg-muted)]">{t.artist}</td>
                 {showStatus ? (
@@ -164,11 +185,15 @@ export default function TrackTable({
           <li key={t.id} className="flex items-center gap-3 p-3">
             <button
               type="button"
-              onClick={() => playTrack(t, tracks)}
+              onClick={() => handlePlayback(t, tracks)}
               aria-label={`Phát ${t.title}`}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[color-mix(in_srgb,var(--brand-500)_16%,transparent)] text-[var(--brand-400)]"
             >
-              <IconPlay size={15} aria-hidden="true" />
+              {isCurrent(t) && isPlaying ? (
+                <IconPause size={15} aria-hidden="true" />
+              ) : (
+                <IconPlay size={15} aria-hidden="true" />
+              )}
             </button>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{t.title}</p>
@@ -176,6 +201,7 @@ export default function TrackTable({
                 {t.artist} · {formatSize(t.file_size_bytes)}
               </p>
             </div>
+            <Cover src={t.thumbnailUrl || t.thumbnail_url} title={t.title} size={40} rounded="sm" />
             {showStatus ? <TrackStatusBadge status={t.status} /> : null}
             {onDelete ? (
               <button

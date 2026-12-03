@@ -5,18 +5,19 @@ export function Button({
   as: Tag = "button",
   variant = "primary",
   size = "md",
+  pill = false,
   className = "",
   ...rest
 }) {
   const isLink = Tag === Link;
-  const classes = `btn btn-${variant} btn-${size} ${className}`;
+  const classes = `btn btn-${variant} btn-${size} ${pill ? "btn-pill" : ""} ${className}`;
   if (isLink) return <Link className={classes} {...rest} />;
   return <Tag className={classes} {...rest} />;
 }
 
 /* ── Card ────────────────────────────────────────────────────── */
-export function Card({ className = "", as: Tag = "div", ...rest }) {
-  return <Tag className={`card ${className}`} {...rest} />;
+export function Card({ className = "", as: Tag = "div", panel = false, ...rest }) {
+  return <Tag className={`${panel ? "card-panel" : "card"} ${className}`} {...rest} />;
 }
 
 export function CardHeader({ title, subtitle, action, className = "" }) {
@@ -25,7 +26,7 @@ export function CardHeader({ title, subtitle, action, className = "" }) {
       className={`flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4 ${className}`}
     >
       <div className="min-w-0">
-        <h3 className="truncate text-base font-bold">{title}</h3>
+        <h3 className="truncate text-base font-medium">{title}</h3>
         {subtitle ? (
           <p className="mt-0.5 text-sm text-[var(--fg-muted)]">{subtitle}</p>
         ) : null}
@@ -83,7 +84,7 @@ export function EmptyState({ icon: Icon, title, description, action }) {
         </div>
       ) : null}
       <div>
-        <p className="text-base font-bold">{title}</p>
+        <p className="text-base font-medium">{title}</p>
         {description ? (
           <p className="mx-auto mt-1 max-w-sm text-sm text-[var(--fg-muted)]">
             {description}
@@ -101,12 +102,12 @@ export function Skeleton({ className = "" }) {
 }
 
 /* ── Section heading ────────────────────────────────────────── */
-export function PageHeader({ title, subtitle, action, breadcrumb }) {
+export function PageHeader({ title, subtitle, action, breadcrumb, as: Heading = "h1" }) {
   return (
     <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {breadcrumb ? <div className="mb-1.5">{breadcrumb}</div> : null}
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <Heading className="text-2xl font-medium tracking-normal">{title}</Heading>
         {subtitle ? (
           <p className="mt-1 max-w-2xl text-sm text-[var(--fg-muted)]">{subtitle}</p>
         ) : null}
@@ -200,7 +201,7 @@ export function Avatar({ name, size = 36, src }) {
     <span
       aria-hidden="true"
       style={{ width: size, height: size, fontSize: size * 0.36 }}
-      className="flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-500)_22%,transparent)] font-bold text-[var(--brand-400)]"
+      className="flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-500)_22%,transparent)] font-medium text-[var(--brand-400)]"
     >
       {initials}
     </span>

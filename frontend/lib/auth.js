@@ -20,7 +20,7 @@ export function AuthProvider({ children }) {
       }
       try {
         const me = await api.get("/api/auth/me");
-        if (!cancelled) setUser(me);
+        if (!cancelled) setUser(me.data);
       } catch {
         setToken(null);
       } finally {
@@ -36,11 +36,11 @@ export function AuthProvider({ children }) {
     const data = await api.post(
       "/api/auth/login",
       { email, password },
-      { auth: false },
+      { auth: false, timeoutMs: 15000 },
     );
-    setToken(data.token);
-    setUser(data.user);
-    return data.user;
+    setToken(data.data.accessToken);
+    setUser(data.data.user);
+    return data.data.user;
   }, []);
 
   const register = useCallback(async (payload) => {
@@ -49,9 +49,9 @@ export function AuthProvider({ children }) {
       payload,
       { auth: false },
     );
-    setToken(data.token);
-    setUser(data.user);
-    return data.user;
+    setToken(data.data.accessToken);
+    setUser(data.data.user);
+    return data.data.user;
   }, []);
 
   const logout = useCallback(() => {
@@ -62,8 +62,8 @@ export function AuthProvider({ children }) {
 
   const refresh = useCallback(async () => {
     const me = await api.get("/api/auth/me");
-    setUser(me);
-    return me;
+    setUser(me.data);
+    return me.data;
   }, []);
 
   const value = useMemo(

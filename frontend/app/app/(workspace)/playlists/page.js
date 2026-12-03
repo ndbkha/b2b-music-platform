@@ -19,13 +19,19 @@ export default function PlaylistsPage() {
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState("org");
   const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      setPlaylists(await api.get("/api/playlists"));
-    } catch {
+      const response = await api.get("/api/playlists");
+      const list = Array.isArray(response) ? response : response?.data;
+      if (!Array.isArray(list)) throw new Error("Danh sách playlist không hợp lệ.");
+      setPlaylists(list);
+    } catch (err) {
       setPlaylists([]);
+      setLoadError(err.message || "Không thể tải danh sách playlist.");
     } finally {
       setLoading(false);
     }
@@ -43,11 +49,15 @@ export default function PlaylistsPage() {
       return;
     }
     try {
-      const created = await api.post("/api/playlists", {
+      const response = await api.post("/api/playlists", {
         name: name.trim(),
         description: description.trim() || null,
         visibility,
       });
+      const created = response?.data ?? response;
+      if (!created || created.id == null || typeof created.name !== "string") {
+        throw new Error("Thông tin playlist vừa tạo không hợp lệ.");
+      }
       setPlaylists((prev) => [{ ...created, track_count: 0 }, ...prev]);
       setName("");
       setDescription("");
@@ -61,9 +71,9 @@ export default function PlaylistsPage() {
     <>
       <PageHeader
         title="Playlist"
-        subtitle="Gom bản nhạc theo kênh truyền thông, không gian vật lý hoặc sự kiện."
+        subtitle="Tạo bộ sưu tập riêng để quay lại nghe bất cứ lúc nào."
         action={
-          <Button onClick={() => setCreating((v) => !v)}>
+          <Button onClick={() => setCreating((v) => !v)} pill>
             <IconPlus size={17} aria-hidden="true" />
             Playlist mới
           </Button>
@@ -71,7 +81,7 @@ export default function PlaylistsPage() {
       />
 
       {creating ? (
-        <Card className="card-pad mb-5">
+        <Card panel className="mb-5 p-5">
           <form onSubmit={onCreate} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Tên playlist" htmlFor="pl-name" required>
@@ -128,14 +138,19 @@ export default function PlaylistsPage() {
             <div key={i} className="skeleton h-40 w-full" />
           ))}
         </div>
+      ) : loadError ? (
+        <Card panel className="p-5">
+          <p role="alert" className="text-sm text-[var(--danger)]">{loadError}</p>
+          <Button variant="secondary" onClick={load} className="mt-3">Thử lại</Button>
+        </Card>
       ) : playlists.length === 0 ? (
-        <Card>
+        <Card panel>
           <EmptyState
             icon={IconPlaylist}
             title="Chưa có playlist nào"
             description="Tạo playlist đầu tiên để gom nhạc theo kênh hoặc không gian sử dụng."
             action={
-              <Button onClick={() => setCreating(true)}>
+              <Button onClick={() => setCreating(true)} pill>
                 <IconPlus size={17} aria-hidden="true" />
                 Tạo playlist
               </Button>
@@ -147,21 +162,21 @@ export default function PlaylistsPage() {
           {playlists.map((p) => {
             const vis = VISIBILITY[p.visibility] ?? VISIBILITY.private;
             return (
-              <Card key={p.id} className="card-pad transition-colors hover:border-[var(--border-strong)]">
+              <div key={p.id} className="card-album group/card">
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[color-mix(in_srgb,var(--brand-500)_16%,transparent)] text-[var(--brand-400)]">
                     <IconPlaylist size={18} aria-hidden="true" />
                   </span>
                   <span className={`badge badge-${vis.tone}`}>{vis.label}</span>
                 </div>
-                <h3 className="mt-4 truncate font-bold">{p.name}</h3>
+                <h3 className="mt-4 truncate text-base font-bold">{p.name}</h3>
                 <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm text-[var(--fg-muted)]">
                   {p.description || "Chưa có mô tả."}
                 </p>
                 <p className="mt-3 text-xs text-[var(--fg-subtle)]">
-                  {p.track_count} bản ghi · tạo bởi {p.created_by_name || "—"}
+                  {p.total_tracks ?? p.track_count ?? 0} bản ghi · tạo bởi {p.created_by_name || "—"}
                 </p>
-              </Card>
+              </div>
             );
           })}
         </div>

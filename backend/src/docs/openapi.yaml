@@ -1,0 +1,1869 @@
+openapi: 3.0.3
+info:
+    title: Music For Business - B2B Music Licensing Platform API
+    version: 1.0.1
+    description: >
+        Tài liệu API chính thứ cho dự án Cấp phép Âm nhạc Thương mại B2B.
+servers:
+    - url: http://localhost:8080
+      description: Local Docker Backend Server
+
+components:
+    securitySchemes:
+        bearerAuth:
+            type: http
+            scheme: bearer
+            bearerFormat: JWT
+        refreshTokenCookie:
+            type: apiKey
+            in: cookie
+            name: refreshToken
+
+    schemas:
+        StandardError:
+            type: object
+            properties:
+                success: { type: boolean, example: false }
+                error: { type: string, example: "Thông báo lỗi hiển thị cho người dùng" }
+                message: { type: string, example: "Thông báo lỗi chi tiết" }
+
+        User:
+            type: object
+            properties:
+                id: { type: integer, example: 4 }
+                email: { type: string, example: "phela@business.vn" }
+                full_name: { type: string, example: "Lê Văn Quản Lý" }
+                role: { type: string, enum: [ADMIN, ARTIST, BUSINESS], example: "BUSINESS" }
+                is_active: { type: boolean, example: true }
+                business_name: { type: string, nullable: true, example: "Phê La Coffee & Tea - Chi nhánh Quận 1" }
+                tax_code: { type: string, nullable: true, example: "0316543210" }
+                business_address: { type: string, nullable: true, example: "125 Nguyễn Huệ, Quận 1, TP.HCM" }
+                artist_name: { type: string, nullable: true, example: null }
+                bank_name: { type: string, nullable: true, example: null }
+                bank_account_number: { type: string, nullable: true, example: null }
+
+        Track:
+            type: object
+            properties:
+                id: { type: integer, example: 1 }
+                artist_id: { type: integer, example: 2 }
+                tier_id: { type: integer, example: 2 }
+                tier_code: { type: string, example: "STANDARD" }
+                title: { type: string, example: "Nắng Sớm Sài Gòn (Acoustic)" }
+                artist_name: { type: string, example: "Hoàng Dũng Indie" }
+                genre: { type: string, example: "Acoustic" }
+                duration_seconds: { type: integer, example: 215 }
+                preview_start_seconds: { type: integer, example: 45 }
+                preview_duration_seconds: { type: integer, example: 15 }
+                base_monthly_price: { type: number, example: 200000 }
+                discount_percent: { type: number, example: 0 }
+                current_monthly_price: { type: number, example: 200000 }
+                thumbnail_url:
+                    {
+                        type: string,
+                        example: "https://res.cloudinary.com/demo/image/upload/v1700000001/music-b2b/thumbnails/nang-som-sai-gon.jpg",
+                    }
+                thumbnail_public_id: { type: string, example: "music-b2b/thumbnails/nang-som-sai-gon" }
+                audio_r2_key: { type: string, example: "audio/2026/11/sample-nang-som.mp3" }
+                status: { type: string, enum: [PENDING, APPROVED, REJECTED], example: "APPROVED" }
+                rejection_reason: { type: string, nullable: true, example: null }
+                total_plays: { type: integer, example: 125 }
+                is_licensed_by_me: { type: boolean, example: true }
+
+        Playlist:
+            type: object
+            properties:
+                id: { type: integer, example: 1 }
+                user_id: { type: integer, example: 4 }
+                name: { type: string, example: "Nhạc Sáng Acoustic Phê La" }
+                description: { type: string, example: "Danh sách nhạc nhẹ nhàng khung giờ 07:00 - 11:00 sáng" }
+                total_tracks: { type: integer, example: 2 }
+
+        CartItem:
+            type: object
+            required: [cart_item_id, track_id, months, title, current_monthly_price, subtotal]
+            properties:
+                cart_item_id: { type: integer, example: 1 }
+                track_id: { type: integer, example: 2 }
+                months: { type: integer, minimum: 1, maximum: 12, example: 3 }
+                updated_at: { type: string, format: date-time, example: "2026-11-12T03:56:03.994Z" }
+                title: { type: string, example: "Chiều Thu Hà Nội" }
+                artist_id: { type: integer, example: 2 }
+                artist_name: { type: string, example: "Hoàng Dũng Indie" }
+                genre: { type: string, example: "Ballad / Chill" }
+                duration_seconds: { type: integer, example: 240 }
+                thumbnail_url: { type: string, format: uri }
+                current_monthly_price: { type: number, example: 315000 }
+                subtotal: { type: number, example: 945000 }
+
+        Cart:
+            type: object
+            required: [user_id, items, total_items, total_cart_amount]
+            properties:
+                user_id: { type: integer, example: 4 }
+                items:
+                    type: array
+                    items: { $ref: "#/components/schemas/CartItem" }
+                total_items: { type: integer, example: 2 }
+                total_cart_amount: { type: number, example: 5745000 }
+
+        CartMutationResult:
+            type: object
+            required: [item, cart]
+            properties:
+                item: { $ref: "#/components/schemas/CartItem" }
+                cart: { $ref: "#/components/schemas/Cart" }
+
+        CartClearResult:
+            type: object
+            required: [removed_items]
+            properties:
+                removed_items: { type: integer, example: 2 }
+
+        CartItemRemovalResult:
+            type: object
+            required: [track_id]
+            properties:
+                track_id: { type: integer, example: 2 }
+
+        AddCartItemRequest:
+            type: object
+            required: [track_id, months]
+            properties:
+                track_id: { type: integer, minimum: 1, example: 1 }
+                months: { type: integer, minimum: 1, maximum: 12, example: 12 }
+
+        UpdateCartMonthsRequest:
+            type: object
+            required: [months]
+            properties:
+                months: { type: integer, minimum: 1, maximum: 12, example: 6 }
+
+        MockCheckoutRequest:
+            type: object
+            properties:
+                payment_method:
+                    type: string
+                    enum: [MOCK_PAYMENT]
+                    default: MOCK_PAYMENT
+                    example: "MOCK_PAYMENT"
+
+        Certificate:
+            type: object
+            properties:
+                id: { type: integer, example: 4 }
+                certificate_code: { type: string, example: "CERT-202611-F09E26" }
+                order_batch_code: { type: string, example: "ORD-202611-F09E26" }
+                subscription_id: { type: integer, example: 16 }
+                user_id: { type: integer, example: 4 }
+                track_id: { type: integer, example: 2 }
+                business_name: { type: string, example: "Phê La Coffee & Tea - Chi nhánh Quận 1" }
+                package_name: { type: string, example: "Gói Bản Quyền 03 Tháng - Bản nhạc: Chiều Thu Hà Nội" }
+                total_months: { type: integer, example: 3 }
+                total_amount: { type: number, example: 945000 }
+                valid_from: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+                valid_until: { type: string, format: date-time, example: "2027-02-10T07:25:26.500Z" }
+                pdf_file_path:
+                    type: string
+                    description: >-
+                        In the mock-checkout response this is the API download link (requires a Bearer token).
+                    example: "/api/certificates/download/CERT-202611-F09E26"
+                verify_url:
+                    type: string
+                    description: Public link to the certificate verification page (HMAC-signed).
+                    example: "http://localhost:3000/verify/CERT-202611-F09E26?sig=F6umJt2MRIqaGxf-M0l43g"
+                issued_at: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+
+        CertificateGenerateResult:
+            type: object
+            required: [certificate_code, order_batch_code, download_url]
+            properties:
+                certificate_code: { type: string, example: "CERT-202611-F09E26" }
+                order_batch_code: { type: string, example: "ORD-202611-F09E26" }
+                business_name: { type: string, example: "Phê La Coffee & Tea - Chi nhánh Quận 1" }
+                package_name: { type: string, example: "Gói Bản Quyền 03 Tháng - Bản nhạc: Chiều Thu Hà Nội" }
+                valid_from: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+                valid_until: { type: string, format: date-time, example: "2027-02-10T07:25:26.500Z" }
+                download_url: { type: string, example: "/api/certificates/download/CERT-202611-F09E26" }
+                verify_url:
+                    type: string
+                    description: Public link to the verification page (printed as the QR code on the PDF).
+                    example: "http://localhost:3000/verify/CERT-202611-F09E26?sig=F6umJt2MRIqaGxf-M0l43g"
+
+        CertificateVerification:
+            type: object
+            properties:
+                valid: { type: boolean, example: true }
+                certificate_code: { type: string, example: "CERT-202611-F09E26" }
+                business_name: { type: string, example: "Phê La Coffee & Tea - Chi nhánh Quận 1" }
+                track_title: { type: string, example: "Nắng Sớm Sài Gòn (Acoustic)" }
+                artist_name: { type: string, example: "Hoàng Dũng Indie" }
+                package_name: { type: string, example: "Gói Bản Quyền 03 Tháng - Bản nhạc: Nắng Sớm Sài Gòn (Acoustic)" }
+                total_months: { type: integer, example: 3 }
+                valid_from: { type: string, format: date-time }
+                valid_until: { type: string, format: date-time }
+                issued_at: { type: string, format: date-time }
+                revoked_at: { type: string, format: date-time, nullable: true, description: "Revocation time (the reason is not public)" }
+                status: { type: string, enum: [ACTIVE, PENDING, EXPIRED, REVOKED], example: "ACTIVE" }
+                checked_at: { type: string, format: date-time }
+
+        AdminCertificate:
+            type: object
+            properties:
+                certificate_code: { type: string, example: "CERT-202611-F09E26" }
+                order_batch_code: { type: string, example: "ORD-202611-F09E26" }
+                business_name: { type: string }
+                business_email: { type: string, format: email }
+                package_name: { type: string }
+                track_title: { type: string }
+                artist_name: { type: string }
+                total_months: { type: integer }
+                total_amount: { type: number }
+                valid_from: { type: string, format: date-time }
+                valid_until: { type: string, format: date-time }
+                issued_at: { type: string, format: date-time }
+                current_status: { type: string, enum: [ACTIVE, PENDING, EXPIRED, REVOKED] }
+                revoked_at: { type: string, format: date-time, nullable: true }
+                revoked_reason: { type: string, nullable: true }
+                revoked_by_email: { type: string, nullable: true }
+
+        PaymentOrder:
+            type: object
+            required:
+                [order_batch_code, track_id, track_title, total_months, locked_monthly_price, total_bill_amount, certificate]
+            properties:
+                order_batch_code: { type: string, example: "ORD-202611-F09E26" }
+                track_id: { type: integer, example: 2 }
+                track_title: { type: string, example: "Chiều Thu Hà Nội" }
+                total_months: { type: integer, example: 3 }
+                locked_monthly_price: { type: number, example: 315000 }
+                total_bill_amount: { type: number, example: 945000 }
+                certificate: { $ref: "#/components/schemas/Certificate" }
+
+        CheckoutResult:
+            type: object
+            required: [orders, total_orders, total_amount]
+            properties:
+                orders:
+                    type: array
+                    items: { $ref: "#/components/schemas/PaymentOrder" }
+                total_orders: { type: integer, example: 2 }
+                total_amount: { type: number, example: 5745000 }
+
+        PaymentHistoryItem:
+            type: object
+            properties:
+                order_batch_code: { type: string, example: "ORD-202611-0012" }
+                track_id: { type: integer, example: 1 }
+                track_title: { type: string, example: "Nắng Sớm Sài Gòn (Acoustic)" }
+                artist_name: { type: string, example: "Hoàng Dũng Indie" }
+                thumbnail_url: { type: string, format: uri }
+                total_months: { type: integer, example: 12 }
+                locked_monthly_price: { type: number, example: 200000 }
+                total_amount_paid: { type: number, example: 2400000 }
+                payment_method: { type: string, example: "MOCK_PAYMENT" }
+                payment_status: { type: string, enum: [PENDING, SUCCESS, FAILED], example: "SUCCESS" }
+                paid_at: { type: string, format: date-time, example: "2026-11-12T03:56:03.994Z" }
+
+        License:
+            type: object
+            required: [certificate_code, order_batch_code, track_id, total_months, total_amount]
+            properties:
+                certificate_code: { type: string, example: "CERT-202611-F09E26" }
+                order_batch_code: { type: string, example: "ORD-202611-F09E26" }
+                business_name: { type: string, example: "Phê La Coffee & Tea - Chi nhánh Quận 1" }
+                package_name: { type: string, example: "Gói Bản Quyền 03 Tháng - Bản nhạc: Chiều Thu Hà Nội" }
+                total_months: { type: integer, example: 3 }
+                total_amount: { type: number, example: 945000 }
+                valid_from: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+                valid_until: { type: string, format: date-time, example: "2027-02-10T07:25:26.500Z" }
+                pdf_file_path:
+                    type: string
+                    description: >-
+                        API link to download the certificate PDF (requires a Bearer token). The file is
+                        rendered on the first download if it does not exist yet.
+                    example: "/api/certificates/download/CERT-202611-F09E26"
+                issued_at: { type: string, format: date-time, example: "2026-11-12T07:25:26.500Z" }
+                track_id: { type: integer, example: 2 }
+                track_title: { type: string, example: "Chiều Thu Hà Nội" }
+                artist_name: { type: string, example: "Hoàng Dũng Indie" }
+                thumbnail_url: { type: string, example: "https://res.cloudinary.com/demo/image/upload/v1700000002/music-b2b/thumbnails/chieu-thu-ha-noi.jpg" }
+                duration_seconds: { type: integer, example: 240 }
+                current_status:
+                    type: string
+                    description: >-
+                        Trạng thái hiện tại của gói: ACTIVE nếu còn kỳ đang hiệu lực,
+                        ngược lại là trạng thái của kỳ đầu tiên (PENDING/EXPIRED).
+                    example: "ACTIVE"
+
+        CartResponse:
+            type: object
+            required: [success, data]
+            properties:
+                success: { type: boolean, example: true }
+                data: { $ref: "#/components/schemas/Cart" }
+
+        CartMutationResponse:
+            type: object
+            required: [success, message, data]
+            properties:
+                success: { type: boolean, example: true }
+                message: { type: string, example: "Đã thêm bản nhạc vào giỏ hàng" }
+                data: { $ref: "#/components/schemas/CartMutationResult" }
+
+        CartClearResponse:
+            type: object
+            required: [success, message, data]
+            properties:
+                success: { type: boolean, example: true }
+                message: { type: string, example: "Đã xóa 2 bản nhạc khỏi giỏ hàng" }
+                data: { $ref: "#/components/schemas/CartClearResult" }
+
+        CartItemRemovalResponse:
+            type: object
+            required: [success, message, data]
+            properties:
+                success: { type: boolean, example: true }
+                message: { type: string, example: "Đã xóa bản nhạc khỏi giỏ hàng" }
+                data: { $ref: "#/components/schemas/CartItemRemovalResult" }
+
+        CheckoutResponse:
+            type: object
+            required: [success, message, data]
+            properties:
+                success: { type: boolean, example: true }
+                message: { type: string, example: "Thanh toán thành công" }
+                data: { $ref: "#/components/schemas/CheckoutResult" }
+
+        PaymentHistoryResponse:
+            type: object
+            required: [success, data]
+            properties:
+                success: { type: boolean, example: true }
+                data:
+                    type: array
+                    items: { $ref: "#/components/schemas/PaymentHistoryItem" }
+
+        LicenseResponse:
+            type: object
+            required: [success, data]
+            properties:
+                success: { type: boolean, example: true }
+                data:
+                    type: array
+                    items: { $ref: "#/components/schemas/License" }
+
+        RightsDeclaration:
+            type: object
+            required:
+                - auth_doc_id
+                - rights_attested
+                - rights_clearance_type
+                - rights_splits
+            properties:
+                auth_doc_id:
+                    type: string
+                    format: uuid
+                rights_attested:
+                    type: boolean
+                    enum:
+                        - true
+                rights_clearance_type:
+                    type: string
+                    enum:
+                        - full_cleared
+                        - in_house
+                rights_splits:
+                    type: array
+                    minItems: 2
+                    maxItems: 100
+                    items:
+                        type: object
+                        required:
+                            - user_id
+                            - right_type
+                            - share_bps
+                        properties:
+                            user_id:
+                                type: integer
+                                minimum: 1
+                            right_type:
+                                type: string
+                                enum:
+                                    - copyright
+                                    - related_rights
+                            share_bps:
+                                type: integer
+                                minimum: 1
+                                maximum: 10000
+                    description: 'Tổng 10000 điểm cơ bản cho cả hai lớp quyền; phải có cả hai nhóm.'
+
+    responses:
+        BadRequest:
+            description: Dữ liệu gửi lên không hợp lệ
+            content:
+                application/json:
+                    schema: { $ref: "#/components/schemas/StandardError" }
+        Unauthorized:
+            description: Thiếu hoặc sai Access Token
+            content:
+                application/json:
+                    schema: { $ref: "#/components/schemas/StandardError" }
+        Forbidden:
+            description: Tài khoản bị khóa hoặc không có quyền BUSINESS
+            content:
+                application/json:
+                    schema: { $ref: "#/components/schemas/StandardError" }
+        NotFound:
+            description: Không tìm thấy tài nguyên
+            content:
+                application/json:
+                    schema: { $ref: "#/components/schemas/StandardError" }
+        Conflict:
+            description: Xung đột trạng thái (ví dụ đã sở hữu bản quyền đang hoạt động)
+            content:
+                application/json:
+                    schema: { $ref: "#/components/schemas/StandardError" }
+
+paths:
+    # ==================== 1. AUTH & PROFILE ====================
+    /api/auth/register:
+        post:
+            tags: [1. Auth & Profile]
+            summary: Đăng ký tài khoản
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [email, password, full_name]
+                            properties:
+                                email: { type: string, example: "highlands@business.vn" }
+                                password: { type: string, example: "password123" }
+                                full_name: { type: string, example: "Nguyễn Văn Đại Diện" }
+                                role: { type: string, example: "BUSINESS" }
+                                business_name: { type: string, example: "Highlands Coffee - Nguyễn Du" }
+                                tax_code: { type: string, example: "0309998887" }
+                                business_address: { type: string, example: "75 Nguyễn Du, Quận 1, TP.HCM" }
+                                artist_name: { type: string, nullable: true }
+                                bank_name: { type: string, nullable: true }
+                                bank_account_number: { type: string, nullable: true }
+            responses:
+                "201":
+                    description: Đăng ký thành công, trả về accessToken và gắn HttpOnly Cookie refreshToken
+
+    /api/auth/login:
+        post:
+            tags: [1. Auth & Profile]
+            summary: Đăng nhập nhận Access Token & Refresh Token
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [email, password]
+                            properties:
+                                email: { type: string, example: "phela@business.vn" }
+                                password: { type: string, example: "password123" }
+            responses:
+                "200":
+                    description: Đăng nhập thành công
+                "403":
+                    description: Tài khoản bị khóa do vi phạm chính sách
+
+    /api/auth/refresh:
+        post:
+            tags: [1. Auth & Profile]
+            summary: Làm mới Access Token từ HttpOnly Cookie & xoay vòng Refresh Token
+            security: [{ refreshTokenCookie: [] }]
+            responses:
+                "200":
+                    description: Cấp mới accessToken thành công
+
+    /api/auth/logout:
+        post:
+            tags: [1. Auth & Profile]
+            summary: Đăng xuất
+            security: [{ refreshTokenCookie: [] }]
+            responses:
+                "200":
+                    description: Đã đăng xuất an toàn
+
+    /api/auth/forgot-password:
+        post:
+            tags: [1. Auth & Profile]
+            summary: Yêu cầu khôi phục mật khẩu
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [email]
+                            properties:
+                                email: { type: string, example: "phela@business.vn" }
+            responses:
+                "200":
+                    description: Đã tạo mã khôi phục mật khẩu
+
+    /api/auth/reset-password:
+        post:
+            tags: [1. Auth & Profile]
+            summary: Đặt lại mật khẩu mới bằng resetToken và thu hồi toàn bộ phiên cũ
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [token, new_password]
+                            properties:
+                                token: { type: string, example: "rst_1a2b3c4d5e6f..." }
+                                new_password: { type: string, example: "newPassword123" }
+            responses:
+                "200":
+                    description: Đặt lại mật khẩu thành công
+
+    /api/auth/me:
+        get:
+            tags: [1. Auth & Profile]
+            summary: Lấy thông tin người dùng hiện tại từ Access Token
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Thông tin chi tiết User
+
+    /api/auth/profile:
+        put:
+            tags: [1. Auth & Profile]
+            summary: Cập nhật hồ sơ doanh nghiệp hoặc thông tin ngân hàng nghệ sĩ
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                full_name: { type: string }
+                                business_name: { type: string }
+                                tax_code: { type: string }
+                                business_address: { type: string }
+                                artist_name: { type: string }
+                                bank_name: { type: string }
+                                bank_account_number: { type: string }
+            responses:
+                "200":
+                    description: Cập nhật hồ sơ thành công
+
+    /api/auth/change-password:
+        patch:
+            tags: [1. Auth & Profile]
+            summary: Đổi mật khẩu và thu hồi các phiên đăng nhập cũ
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [current_password, new_password]
+                            properties:
+                                current_password: { type: string }
+                                new_password: { type: string }
+            responses:
+                "200":
+                    description: Đổi mật khẩu thành công
+
+    # ==================== 2. TRACKS, PRICING & TRACKING ====================
+    /api/pricing-tiers:
+        get:
+            tags: [2. Tracks & Tracking]
+            summary: Lấy danh sách 4 thứ hạng giá chuẩn
+            responses:
+                "200":
+                    description: Danh sách hạng giá (BASIC, STANDARD, TRENDING, HIT)
+
+    /api/tracks:
+        get:
+            tags: [2. Tracks & Tracking]
+            summary: Tìm kiếm & lọc danh sách bản nhạc đã APPROVED
+            parameters:
+                - in: query
+                  name: search
+                  schema: { type: string }
+                - in: query
+                  name: genre
+                  schema: { type: string }
+                - in: query
+                  name: tier_code
+                  schema: { type: string }
+            responses:
+                "200":
+                    description: Danh sách bản nhạc trên Storefront
+
+    /api/tracks/{id}:
+        get:
+            tags: [2. Tracks & Tracking]
+            summary: Xem chi tiết 1 bản nhạc
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            responses:
+                "200":
+                    description: Chi tiết bản nhạc
+
+    /api/track-play:
+        post:
+            tags: [2. Tracks & Tracking]
+            summary: BUSINESS có bản quyền ghi nhận lượt nghe từ 30 giây
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [track_id]
+                            description: Gửi listened_seconds hoặc played_seconds, kiểu số từ 30 đến 86400. Nghe thử của nghệ sĩ/admin không ghi nhận.
+                            properties:
+                                track_id: { type: integer, example: 1 }
+                                listened_seconds: { type: integer, minimum: 30, example: 35 }
+                                played_seconds: { type: number, minimum: 30, maximum: 86400, description: Alias do web player gửi }
+            responses:
+                "200":
+                    description: Đã ghi nhận 1 lượt nghe hợp lệ
+                "400": { description: ID hoặc thời lượng nghe không hợp lệ }
+                "403": { description: Không phải BUSINESS hoặc bản quyền không còn hiệu lực }
+
+    /api/artist/tracks:
+        get:
+            tags: [2. Tracks & Tracking]
+            summary: Nghệ sĩ xem danh sách các bản nhạc của mình (APPROVED, PENDING, REJECTED + lý do)
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách bản nhạc của Nghệ sĩ
+
+    /api/artist/tracks/{id}:
+        put:
+            tags: [2. Tracks & Tracking]
+            summary: Nghệ sĩ cập nhật thông tin bản nhạc, ảnh bìa Cloudinary & mốc điệp khúc
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                title: { type: string }
+                                genre: { type: string }
+                                thumbnail_url: { type: string }
+                                thumbnail_public_id: { type: string }
+                                preview_start_seconds: { type: integer, example: 45 }
+                                preview_duration_seconds: { type: integer, minimum: 10, maximum: 15, example: 15 }
+            responses:
+                "200":
+                    description: Đã cập nhật thông tin bản nhạc
+
+    /api/artist/tracks/{id}/pricing:
+        patch:
+            tags: [2. Tracks & Tracking]
+            summary: Nghệ sĩ điều chỉnh thứ hạng giá hoặc % giảm giá
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                tier_id: { type: integer, example: 3 }
+                                discount_percent: { type: number, example: 10 }
+            responses:
+                "200":
+                    description: Đã điều chỉnh giá bán hiện hành của bản nhạc
+
+    /api/artist/dashboard:
+        get:
+            tags: [2. Tracks & Tracking (ĐMK)]
+            summary: Biểu đồ thống kê lượt nghe & doanh thu 70% nhận theo từng tháng của Nghệ sĩ
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Số liệu biểu đồ Artist Portal
+
+    # ==================== 3. PLAYLISTS ====================
+    /api/playlists:
+        get:
+            tags: [3. Playlists]
+            summary: Lấy danh sách các Playlist của khách hàng B2B
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách Playlist
+        post:
+            tags: [3. Playlists]
+            summary: Tạo Playlist mới
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [name]
+                            properties:
+                                name: { type: string, example: "Nhạc Acoustic Buổi Sáng" }
+                                description: { type: string, example: "Phát từ 7h đến 11h" }
+            responses:
+                "201":
+                    description: Đã tạo Playlist
+
+    /api/playlists/{id}:
+        get:
+            tags: [3. Playlists]
+            summary: Xem chi tiết Playlist kèm danh sách các bản nhạc
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            responses:
+                "200":
+                    description: Chi tiết Playlist và danh sách tracks
+        delete:
+            tags: [3. Playlists]
+            summary: Xóa Playlist
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            responses:
+                "200":
+                    description: Đã xóa Playlist
+
+    /api/playlists/{id}/tracks:
+        post:
+            tags: [3. Playlists]
+            summary: Thêm 1 bản nhạc vào Playlist
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [track_id]
+                            properties:
+                                track_id: { type: integer, example: 1 }
+                                position: { type: integer, example: 1 }
+            responses:
+                "201":
+                    description: Đã thêm track vào Playlist
+
+    /api/playlists/{id}/tracks/{trackId}:
+        delete:
+            tags: [3. Playlists]
+            summary: Xóa 1 bản nhạc khỏi Playlist
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+                - in: path
+                  name: trackId
+                  required: true
+                  schema: { type: integer }
+            responses:
+                "200":
+                    description: Đã xóa track khỏi Playlist
+
+    # ==================== 4. LOCAL MP3 UPLOAD & LICENSED STREAM ====================
+    /api/audio/upload:
+        post:
+            tags: [4. Audio Storage]
+            summary: Artist tải MP3 lên Docker Volume và tạo track chờ duyệt
+            description: Chỉ ARTIST. Tối đa 50 MiB; không nhận thumbnail trong API này.
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            required: [audio, title, tier_id, auth_doc_id, rights_attested, rights_clearance_type, rights_splits]
+                            properties:
+                                auth_doc_id: { type: string, format: uuid, description: "ID từ POST /api/v1/rights/documents, thuộc người tải lên" }
+                                rights_attested: { type: boolean, enum: [true] }
+                                rights_clearance_type: { type: string, enum: [in_house, full_cleared] }
+                                rights_splits: { type: string, description: "JSON array user_id/right_type/share_bps; đủ 2 nhóm, tổng 10000" }
+                                audio: { type: string, format: binary, description: "File .mp3 (audio/mpeg)" }
+                                title: { type: string, example: "Gió Mùa Thu" }
+                                genre: { type: string, example: "Acoustic" }
+                                tier_id: { type: integer, example: 2 }
+                                discount_percent: { type: number, minimum: 0, maximum: 100, example: 0 }
+                                preview_start_seconds: { type: integer, minimum: 0, example: 30 }
+                                preview_duration_seconds: { type: integer, minimum: 10, maximum: 15, example: 15 }
+            responses:
+                "201":
+                    description: Track PENDING được tạo; trả id, title và status
+                "400": { description: File hoặc metadata không hợp lệ }
+                "401": { description: Thiếu hoặc sai JWT }
+                "403": { description: Không phải ARTIST }
+                "413": { description: File vượt quá 50 MiB }
+
+    /api/tracks/{id}/stream:
+        get:
+            tags: [4. Audio Storage]
+            summary: Stream MP3 có kiểm tra bản quyền hoặc quyền nghe thử
+            description: BUSINESS cần bài APPROVED và subscription ACTIVE trong thời hạn. ARTIST được nghe thử bài thuộc sở hữu của mình; ADMIN được nghe để kiểm duyệt, kể cả bài PENDING hoặc REJECTED. Nghe thử không ghi lượt nghe thương mại.
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer, minimum: 1 }
+                - in: header
+                  name: Range
+                  required: false
+                  schema: { type: string, example: "bytes=0-65535" }
+                  description: Một byte range; trả 206 cùng Content-Range, hoặc 200 nếu không gửi Range
+                - in: header
+                  name: X-Playback-Device
+                  required: false
+                  schema: { type: string, format: uuid }
+                  description: BUSINESS bắt buộc dùng thiết bị đã mở play-session; ARTIST/ADMIN nghe thử không cần
+            responses:
+                "200": { description: Luồng audio/mpeg đầy đủ, không nạp toàn file vào bộ nhớ }
+                "206": { description: Luồng audio/mpeg từng đoạn, có Content-Range }
+                "400": { description: ID bài nhạc không hợp lệ }
+                "401": { description: Thiếu hoặc sai JWT }
+                "403": { description: Sai vai trò hoặc không có bản quyền hiện hành }
+                "404": { description: Track không tồn tại, chưa duyệt hoặc thiếu file trên volume }
+                "409": { description: Thiết bị không có phiên được cấp hoặc giấy phép đang dùng ở thiết bị khác }
+                "416": { description: Range không hợp lệ; trả Content-Range dạng bytes */size }
+
+    # ==================== 5. SERVER CART, CHECKOUT & SUBSCRIPTIONS ====================
+    /api/cart:
+        get:
+            tags: [5. Cart & Subscriptions]
+            summary: Lấy giỏ hàng đồng bộ trên máy chủ của tài khoản B2B
+            description: Chỉ trả về các bản nhạc đang ở trạng thái APPROVED.
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Giỏ hàng hiện tại kèm tổng tiền tạm tính
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CartResponse" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+        post:
+            tags: [5. Cart & Subscriptions]
+            summary: Thêm bản nhạc vào giỏ hàng
+            description: >
+                Nếu bản nhạc đã có trong giỏ, số tháng được cập nhật (upsert) và trả về 200.
+                Trả 400 nếu bản nhạc chưa APPROVED, 404 nếu bản nhạc không tồn tại,
+                409 nếu doanh nghiệp đã sở hữu bản quyền đang ACTIVE của bản nhạc này.
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { $ref: "#/components/schemas/AddCartItemRequest" }
+            responses:
+                "200":
+                    description: Đã thêm bản nhạc vào giỏ hàng
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CartMutationResponse" }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
+                "409": { $ref: "#/components/responses/Conflict" }
+        delete:
+            tags: [5. Cart & Subscriptions]
+            summary: Làm trống toàn bộ giỏ hàng
+            description: Idempotent — trả 200 kể cả khi giỏ hàng đã trống.
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Đã xóa toàn bộ giỏ hàng
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CartClearResponse" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+
+    /api/cart/{trackId}:
+        patch:
+            tags: [5. Cart & Subscriptions]
+            summary: Đổi nhanh số tháng muốn mua của bản nhạc trong giỏ
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: trackId
+                  required: true
+                  description: ID bản nhạc (khóa của dòng giỏ hàng)
+                  schema: { type: integer, minimum: 1 }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { $ref: "#/components/schemas/UpdateCartMonthsRequest" }
+            responses:
+                "200":
+                    description: Đã cập nhật số tháng trong giỏ
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CartMutationResponse" }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
+        delete:
+            tags: [5. Cart & Subscriptions]
+            summary: Xóa 1 bản nhạc khỏi giỏ hàng
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: trackId
+                  required: true
+                  description: ID bản nhạc (khóa của dòng giỏ hàng)
+                  schema: { type: integer, minimum: 1 }
+            responses:
+                "200":
+                    description: Đã xóa bản nhạc khỏi giỏ
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CartItemRemovalResponse" }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
+
+    /api/payments/mock-checkout:
+        post:
+            tags: [5. Cart & Subscriptions]
+            summary: Giả lập thanh toán giỏ hàng
+            description: >
+                Thanh toán mô phỏng toàn bộ giỏ hàng trong một transaction.
+                Mỗi bản nhạc sinh 1 order batch + 1 giấy chứng nhận; mỗi tháng sinh
+                1 dòng subscription và 1 transaction (70% nghệ sĩ / 30% nền tảng).
+                Kỳ đầu tiên ACTIVE ngay, các kỳ sau PENDING và tự kích hoạt theo lịch.
+                Giỏ hàng được khóa (row lock) và làm trống sau khi thành công, nên
+                hai request đồng thời chỉ tạo được một đơn.
+            security: [{ bearerAuth: [] }]
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema: { $ref: "#/components/schemas/MockCheckoutRequest" }
+            responses:
+                "201":
+                    description: Thanh toán thành công và giỏ hàng đã được làm trống
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/CheckoutResponse" }
+                "400":
+                    description: Giỏ hàng trống hoặc phương thức thanh toán không hợp lệ
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/StandardError" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+
+    /api/payments/history:
+        get:
+            tags: [5. Cart & Subscriptions]
+            summary: Lịch sử hóa đơn thanh toán của khách hàng B2B
+            description: >
+                Gom nhóm theo từng order_batch_code và track_id; mỗi dòng đại diện
+                cho một bản nhạc trong một đơn hàng (tổng số tháng, giá khóa, tổng tiền).
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách lịch sử đơn hàng, mới nhất trước
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/PaymentHistoryResponse" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+
+    /api/subscriptions/my-licenses:
+        get:
+            tags: [5. Cart & Subscriptions]
+            summary: Kho quản lý gói bản quyền đã mua & link tải Giấy chứng nhận PDF
+            description: >-
+                Trả về mỗi giấy chứng nhận đã cấp cho doanh nghiệp, kèm thông tin
+                bản nhạc, thời hạn hiệu lực và trạng thái hiện tại của gói.
+                Trước khi trả dữ liệu, hệ thống đồng bộ vòng đời subscription
+                (kích hoạt kỳ kế tiếp / chuyển sang EXPIRED khi hết hạn).
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách bản quyền của doanh nghiệp, mới nhất trước
+                    content:
+                        application/json:
+                            schema: { $ref: "#/components/schemas/LicenseResponse" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+
+    # ==================== 6. PDF CERTIFICATES ====================
+    /api/certificates:
+        get:
+            tags: [6. PDF Certificates]
+            summary: (ADMIN) List all certificates
+            description: At most 200 rows, newest first.
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: query
+                  name: search
+                  schema: { type: string, maxLength: 100 }
+                  description: Matches the certificate code, order code, business name, email or track title
+                - in: query
+                  name: status
+                  schema: { type: string, enum: [ACTIVE, PENDING, EXPIRED, REVOKED] }
+            responses:
+                "200":
+                    description: Certificate list
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean, example: true }
+                                    data:
+                                        type: array
+                                        items: { $ref: "#/components/schemas/AdminCertificate" }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+
+    /api/certificates/{certificateCode}/revoke:
+        patch:
+            tags: [6. PDF Certificates]
+            summary: (ADMIN) Revoke a certificate
+            description: >-
+                Permanent (cannot be undone). Every ACTIVE/PENDING subscription cycle of the order becomes
+                EXPIRED, so the business can no longer play the track. The PDF is re-rendered with a revoked
+                stamp and the verification page shows status REVOKED. Revoking twice returns 409.
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: certificateCode
+                  required: true
+                  schema: { type: string, example: "CERT-202611-F09E26" }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [reason]
+                            properties:
+                                reason: { type: string, minLength: 5, maxLength: 500, example: "Payment was charged back by the bank" }
+            responses:
+                "200":
+                    description: Certificate revoked
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean, example: true }
+                                    message: { type: string, example: "Certificate revoked" }
+                                    data:
+                                        type: object
+                                        properties:
+                                            certificate_code: { type: string }
+                                            order_batch_code: { type: string }
+                                            status: { type: string, example: "REVOKED" }
+                                            revoked_at: { type: string, format: date-time }
+                                            revoked_reason: { type: string }
+                                            ended_subscriptions: { type: integer, example: 1 }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
+                "409": { $ref: "#/components/responses/Conflict" }
+
+    /api/certificates/generate/{orderBatchCode}:
+        post:
+            tags: [6. PDF Certificates]
+            summary: Generate (or regenerate) the certificate PDF for an order
+            description: >-
+                Fills the certificate template with the order's transaction data (business name, package,
+                validity period...), stores the PDF on the server and returns a download link. Every call
+                re-renders the file so it picks up the latest business details. Only the order owner
+                (BUSINESS) or ADMIN may call it; another business's order returns 404.
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: orderBatchCode
+                  required: true
+                  schema: { type: string, pattern: '^ORD-\d{6}-[A-Z0-9]{1,16}$', example: "ORD-202611-F09E26" }
+            responses:
+                "200":
+                    description: PDF generated
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean, example: true }
+                                    message: { type: string, example: "Certificate generated successfully" }
+                                    data: { $ref: "#/components/schemas/CertificateGenerateResult" }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
+
+    /api/certificates/download/{certificateCode}:
+        get:
+            tags: [6. PDF Certificates]
+            summary: Download the certificate PDF
+            description: >-
+                Returns the PDF as an attachment. If the file does not exist yet (e.g. an older order) it is
+                rendered on the fly. Only the order owner (BUSINESS) or ADMIN may download; another
+                business's code returns 404.
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: certificateCode
+                  required: true
+                  schema: { type: string, pattern: '^CERT-\d{6}-[A-Z0-9]{1,16}$', example: "CERT-202611-F09E26" }
+            responses:
+                "200":
+                    description: PDF binary stream
+                    content:
+                        application/pdf:
+                            schema: { type: string, format: binary }
+                "400": { $ref: "#/components/responses/BadRequest" }
+                "401": { $ref: "#/components/responses/Unauthorized" }
+                "403": { $ref: "#/components/responses/Forbidden" }
+                "404": { $ref: "#/components/responses/NotFound" }
+
+    /api/certificates/verify/{certificateCode}:
+        get:
+            tags: [6. PDF Certificates]
+            summary: Public certificate verification (opened from the QR code)
+            description: >-
+                No login required. `sig` is an HMAC of the certificate code, printed in the QR code, so
+                certificate codes cannot be enumerated. Returns only what is needed to check the paper
+                certificate (no tax code, address or amount) plus the current status. A wrong signature, a
+                malformed code and an unknown code all return the same 404.
+            parameters:
+                - in: path
+                  name: certificateCode
+                  required: true
+                  schema: { type: string, example: "CERT-202611-F09E26" }
+                - in: query
+                  name: sig
+                  required: true
+                  schema: { type: string, pattern: "^[A-Za-z0-9_-]{22}$", example: "F6umJt2MRIqaGxf-M0l43g" }
+            responses:
+                "200":
+                    description: Certificate is valid
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean, example: true }
+                                    message: { type: string, example: "Certificate is valid" }
+                                    data: { $ref: "#/components/schemas/CertificateVerification" }
+                "404": { $ref: "#/components/responses/NotFound" }
+
+    # ==================== 7. ADMIN PORTAL ====================
+    /api/admin/overview:
+        get:
+            tags: [7. Admin Portal]
+            summary: Thống kê tổng quan toàn sàn cho Admin Dashboard
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Số liệu tổng quan hệ thống
+
+    /api/admin/users:
+        get:
+            tags: [7. Admin Portal]
+            summary: Danh sách người dùng toàn hệ thống
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách người dùng
+
+    /api/admin/users/{id}/status:
+        patch:
+            tags: [7. Admin Portal]
+            summary: Admin khóa/mở khóa tài khoản vi phạm chính sách
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [is_active]
+                            properties:
+                                is_active: { type: boolean, example: false }
+            responses:
+                "200":
+                    description: Đã cập nhật trạng thái tài khoản
+
+    /api/admin/tracks:
+        get:
+            tags: [7. Admin Portal]
+            summary: Danh sách bản nhạc toàn hệ thống để Admin kiểm duyệt
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Danh sách tracks chờ duyệt / đã duyệt / từ chối
+
+    /api/admin/tracks/{id}/status:
+        patch:
+            tags: [7. Admin Portal]
+            summary: Admin duyệt (APPROVED) hoặc từ chối (REJECTED kèm lý do) bản nhạc
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [status]
+                            properties:
+                                rights_confirmed: { type: boolean, description: "Bắt buộc true khi APPROVED sau khi admin đọc hồ sơ hai lớp quyền" }
+                                status: { type: string, enum: [APPROVED, REJECTED], example: "REJECTED" }
+                                rejection_reason: { type: string, example: "Âm thanh bị rè ở giây 40" }
+            responses:
+                "200":
+                    description: Đã cập nhật trạng thái duyệt bản nhạc
+
+    /api/admin/pricing-tiers/{id}:
+        patch:
+            tags: [7. Admin Portal]
+            summary: Admin can thiệp điều chỉnh mức giá chuẩn của Thứ hạng giá qua API
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema: { type: integer }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [base_price]
+                            properties:
+                                base_price: { type: number, example: 220000 }
+            responses:
+                "200":
+                    description: Đã cập nhật giá hạng chuẩn
+
+    /api/admin/licenses:
+        get:
+            tags: [7. Admin Portal]
+            summary: Admin xem danh sách và lịch sử cấp phép toàn hệ thống
+            security: [{ bearerAuth: [] }]
+            responses:
+                "200":
+                    description: Lịch sử cấp phép toàn hệ thống
+
+    /api/admin/subscriptions/{orderBatchCode}/activate:
+        patch:
+            tags: [7. Admin Portal]
+            summary: Admin kích hoạt gói cước thủ công cho đơn hàng đang PENDING
+            security: [{ bearerAuth: [] }]
+            parameters:
+                - in: path
+                  name: orderBatchCode
+                  required: true
+                  schema: { type: string, example: "ORD-202611-0099" }
+            responses:
+                "200":
+                    description: Đã kích hoạt gói cước thủ công và sinh chứng nhận
+
+    /api/v1/catalog:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Danh mục ủy quyền công khai: tên bài, nghệ sĩ, chủ sở hữu hai lớp quyền; không trả hồ sơ PDF'
+            security: []
+            responses:
+                '200':
+                    description: 'Danh mục công khai chỉ gồm bài đã xác nhận đủ quyền'
+    /api/v1/rights/owners:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ARTIST/ADMIN: danh sách ID và tên nghệ sĩ để khai báo đồng sở hữu'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+    /api/v1/rights/documents:
+        post:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ARTIST tải PDF bằng chứng quyền, tối đa 10 MiB; trả ID riêng tư'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            required:
+                                - document
+                            properties:
+                                document:
+                                    type: string
+                                    format: binary
+    '/api/v1/tracks/{id}/rights-document':
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Chỉ chủ bài/ADMIN tải hồ sơ PDF riêng tư'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            parameters:
+                -
+                    in: path
+                    name: id
+                    required: true
+                    schema:
+                        type: integer
+                        minimum: 1
+    '/api/v1/tracks/{id}/rights':
+        put:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Chủ bài bổ sung hồ sơ; trở về PENDING, cần admin kiểm tra lại'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RightsDeclaration'
+            parameters:
+                -
+                    in: path
+                    name: id
+                    required: true
+                    schema:
+                        type: integer
+                        minimum: 1
+    /api/v1/play-sessions:
+        post:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'BUSINESS mở phiên và giữ một suất phát trên giấy phép còn hiệu lực'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - track_id
+                                - device_id
+                            properties:
+                                track_id:
+                                    type: integer
+                                device_id:
+                                    type: string
+                                    format: uuid
+    /api/v1/play-sessions/heartbeat:
+        post:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Gia hạn phiên 45 giây; gửi mỗi 15 giây khi đang phát'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - playback_id
+                            properties:
+                                playback_id:
+                                    type: string
+                                    format: uuid
+    /api/v1/play-sessions/release:
+        post:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Dừng phiên; gọi lặp an toàn, không ảnh hưởng phiên mới'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - playback_id
+                            properties:
+                                playback_id:
+                                    type: string
+                                    format: uuid
+    '/api/v1/admin/royalty-splits/{id}':
+        put:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN: tổng hai nhóm quyền 100%; có hồ sơ đã duyệt; lưu audit'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - splits
+                            properties:
+                                splits:
+                                    type: array
+                                    items:
+                                        type: object
+                                        required:
+                                            - user_id
+                                            - right_type
+                                            - share_bps
+                                        properties:
+                                            user_id:
+                                                type: integer
+                                                minimum: 1
+                                            right_type:
+                                                type: string
+                                                enum:
+                                                    - copyright
+                                                    - related_rights
+                                            share_bps:
+                                                type: integer
+                                                minimum: 1
+                                                maximum: 10000
+                                    minItems: 2
+            parameters:
+                -
+                    in: path
+                    name: id
+                    required: true
+                    schema:
+                        type: integer
+                        minimum: 1
+    /api/v1/payouts:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ARTIST/ADMIN: lịch sử chi trả, ngày thực tế, mốc 6 tháng và cờ overdue'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+    '/api/v1/admin/payouts/{id}/paid':
+        patch:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN ghi chuyển khoản đã thực hiện cho số dư pending đạt tối thiểu'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'Thành công; JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+                '409':
+                    description: 'Xung đột trạng thái hoặc hết luồng phát đồng thời'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - paid_at
+                                - payment_ref
+                            properties:
+                                paid_at:
+                                    type: string
+                                    format: date-time
+                                    description: 'Thời điểm thực tế có múi giờ; không ở tương lai hoặc trước kết thúc kỳ'
+                                payment_ref:
+                                    type: string
+                                    minLength: 5
+                                    maxLength: 255
+            parameters:
+                -
+                    in: path
+                    name: id
+                    required: true
+                    schema:
+                        type: integer
+                        minimum: 1
+    /api/v1/plans:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Gói đang bán, kèm region_tier và max_concurrent_streams'
+            security: []
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+    /api/v1/admin/plans:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN liệt kê cả gói ngừng bán'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+        post:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN tạo phiên bản gói: vùng/giá/số luồng mỗi cơ sở'
+            security:
+                -
+                    bearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - code
+                                - name
+                                - price
+                                - duration_months
+                                - track_limit
+                                - quote_required
+                                - active
+                                - platform_fee_bps
+                            properties:
+                                code:
+                                    type: string
+                                name:
+                                    type: string
+                                price:
+                                    type: integer
+                                    minimum: 1
+                                duration_months:
+                                    type: integer
+                                    minimum: 1
+                                    maximum: 36
+                                track_limit:
+                                    type: integer
+                                    nullable: true
+                                    minimum: 1
+                                quote_required:
+                                    type: boolean
+                                active:
+                                    type: boolean
+                                platform_fee_bps:
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 4000
+                                region_tier:
+                                    type: string
+                                    enum:
+                                        - tier_1
+                                        - tier_2
+                                        - tier_3
+                                    default: tier_1
+                                max_concurrent_streams:
+                                    type: integer
+                                    minimum: 1
+                                    maximum: 100
+                                    default: 1
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+    '/api/v1/admin/plans/{id}':
+        parameters:
+            -
+                in: path
+                name: id
+                required: true
+                schema:
+                    type: integer
+        put:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN sửa gói; không đổi snapshot đơn đã đặt'
+            security:
+                -
+                    bearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - code
+                                - name
+                                - price
+                                - duration_months
+                                - track_limit
+                                - quote_required
+                                - active
+                                - platform_fee_bps
+                            properties:
+                                code:
+                                    type: string
+                                name:
+                                    type: string
+                                price:
+                                    type: integer
+                                    minimum: 1
+                                duration_months:
+                                    type: integer
+                                    minimum: 1
+                                    maximum: 36
+                                track_limit:
+                                    type: integer
+                                    nullable: true
+                                    minimum: 1
+                                quote_required:
+                                    type: boolean
+                                active:
+                                    type: boolean
+                                platform_fee_bps:
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 4000
+                                region_tier:
+                                    type: string
+                                    enum:
+                                        - tier_1
+                                        - tier_2
+                                        - tier_3
+                                    default: tier_1
+                                max_concurrent_streams:
+                                    type: integer
+                                    minimum: 1
+                                    maximum: 100
+                                    default: 1
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+        delete:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'ADMIN ngừng bán gói'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'
+    /api/v1/orders:
+        get:
+            tags:
+                - '6. Rights Compliance'
+            summary: 'Đơn của BUSINESS hoặc toàn bộ với ADMIN; có platform_fee_rate, region_tier và max_concurrent_streams được chốt lúc đặt'
+            security:
+                -
+                    bearerAuth: []
+            responses:
+                '200':
+                    description: 'JSON success/data'
+                '400':
+                    description: 'Dữ liệu không hợp lệ'
+                '401':
+                    description: 'Cần JWT'
+                '403':
+                    description: 'Không đủ quyền'

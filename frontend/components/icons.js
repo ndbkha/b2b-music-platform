@@ -67,6 +67,14 @@ export function IconSkipForward({ title, ...p }) {
   );
 }
 
+export function IconShuffle({ title, ...p }) {
+  return (
+    <Svg title={title} {...p}>
+      <path d="M3 7h3c5 0 7 10 12 10h3M18 14l3 3-3 3M3 17h3c2 0 3.5-1.5 5-4M18 4l3 3-3 3" />
+    </Svg>
+  );
+}
+
 export function IconVolume({ title, ...p }) {
   return (
     <Svg title={title} {...p}>
