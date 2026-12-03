@@ -97,6 +97,7 @@ test("R2 uploads survive local cleanup, stream ranges with authorization, and ro
     const { Readable } = require("node:stream");
     const { r2Client, R2_BUCKET_NAME } = require("../src/config/storage");
     const originalSend = r2Client.send;
+    const originalReadStream = fs.createReadStream;
     const originalMode = process.env.MEDIA_STORAGE;
     const objects = new Map();
     let reads = 0;
@@ -143,9 +144,18 @@ test("R2 uploads survive local cleanup, stream ranges with authorization, and ro
         assert.equal(storedFiles().length, 0);
         failCreate = false;
         r2Client.send = async () => { throw new Error("R2 unavailable"); };
+        // A rejected storage request can arrive before the local file has opened.
+        fs.createReadStream = (filePath, options) => originalReadStream(filePath, {
+            ...options, fs: {
+                open: (...args) => setTimeout(() => fs.open(...args), 30),
+                read: fs.read, close: fs.close,
+            },
+        });
         assert.equal((await upload(1)).status, 500);
+        await new Promise(resolve => setTimeout(resolve, 60));
         assert.equal(storedFiles().length, 0);
     } finally {
+        fs.createReadStream = originalReadStream;
         r2Client.send = originalSend;
         failCreate = false;
         if (originalMode === undefined) delete process.env.MEDIA_STORAGE;

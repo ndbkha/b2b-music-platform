@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const fsPromises = require("node:fs/promises");
+const { finished } = require("node:stream/promises");
 const TrackModel = require("../../models/track.model");
 const SubscriptionModel = require("../../models/subscription.model");
 const PackageOrders = require("../licensing/orders");
@@ -46,6 +47,8 @@ const uploadAudio = async (req, res) => {
                 uploadedLocation = await media.putPrivateFile("audio", file.filename, source, file.size);
             } finally {
                 source.destroy();
+                // Wait for a pending open/close before removing the temporary file.
+                await finished(source, { cleanup: true }).catch(() => {});
             }
         }
         const track = await TrackModel.create({
